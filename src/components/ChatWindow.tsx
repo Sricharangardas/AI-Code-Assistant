@@ -8,14 +8,13 @@ import {
   Bot, 
   User, 
   Sparkles, 
-  Copy, 
-  Check, 
-  FileCode, 
-  ExternalLink, 
-  Download, 
-  Terminal,
-  RotateCcw,
-  Zap
+  Paperclip, 
+  Code, 
+  ThumbsUp, 
+  ThumbsDown, 
+  RotateCcw, 
+  FileText,
+  HelpCircle
 } from 'lucide-react';
 
 export const ChatWindow: React.FC = () => {
@@ -23,18 +22,11 @@ export const ChatWindow: React.FC = () => {
     chatMessages, 
     addChatMessage, 
     currentProject, 
-    jumpToCitation,
-    clearChat 
   } = useApp();
   
   const [inputPrompt, setInputPrompt] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [chatMessages, isGenerating]);
 
   const handleSend = () => {
     if (!inputPrompt.trim() || isGenerating) return;
@@ -42,7 +34,6 @@ export const ChatWindow: React.FC = () => {
     const userText = inputPrompt.trim();
     setInputPrompt('');
 
-    // Add user message
     addChatMessage({
       sender: 'user',
       text: userText
@@ -51,7 +42,6 @@ export const ChatWindow: React.FC = () => {
     setIsGenerating(true);
 
     setTimeout(() => {
-      // Execute RAG Retrieval & Answer Synthesis
       const chunks = generateCodeChunks(currentProject.files);
       const relevant = retrieveRelevantChunks(userText, chunks, 4);
       const ragResult = generateRAGAnswer(userText, relevant, currentProject.files);
@@ -64,7 +54,7 @@ export const ChatWindow: React.FC = () => {
       });
 
       setIsGenerating(false);
-    }, 900);
+    }, 800);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -74,200 +64,160 @@ export const ChatWindow: React.FC = () => {
     }
   };
 
-  const handleCopyCode = (code: string, id: string) => {
-    navigator.clipboard.writeText(code);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
-  };
-
-  const exportChatHistory = () => {
-    const jsonStr = JSON.stringify(chatMessages, null, 2);
-    const blob = new Blob([jsonStr], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `chat_export_${Date.now()}.json`;
-    a.click();
-  };
-
-  const QUICK_PROMPTS = [
-    'Explain this project architecture',
-    'Where is JWT authentication implemented?',
-    'Find security vulnerabilities & CORS issues',
-    'Generate API documentation for main.py'
+  const QUICK_ACTIONS = [
+    { title: 'Explain Code', desc: 'Understand any code', icon: '💡' },
+    { title: 'Find Bugs', desc: 'Detect issues', icon: '🐞' },
+    { title: 'Generate Code', desc: 'Write code for you', icon: '⚡' },
+    { title: 'Generate Docs', desc: 'Create documentation', icon: '📄' },
+    { title: 'Write Tests', desc: 'Generate unit tests', icon: '🧪' },
+    { title: 'Refactor Code', desc: 'Improve code quality', icon: '🛠️' },
   ];
 
   return (
-    <div className="flex flex-col h-full bg-white/50 dark:bg-[#0B0F19]/50 backdrop-blur-md">
-      {/* Header Bar */}
-      <div className="h-11 px-4 border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Bot className="w-4 h-4 text-purple-500" />
-          <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-            Cursor AI / Copilot RAG Stream
-          </span>
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 font-mono">
-            {currentProject.files.length} Files Vectorized
-          </span>
+    <div className="flex flex-col h-full bg-[#0D111A] text-slate-100 flex-1 overflow-hidden font-sans">
+      {/* Scrollable Center Area */}
+      <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        {/* Welcome Header */}
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold text-slate-100 flex items-center gap-2">
+            Hello, <span className="text-indigo-400">Sri Charan</span>! 👋
+          </h1>
+          <p className="text-xs text-slate-400">
+            Ask anything about your codebase. I'm here to help you code, debug and understand.
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={exportChatHistory}
-            className="flex items-center gap-1 px-2.5 py-1 rounded text-xs text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition"
-            title="Export Chat as JSON"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Export</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Messages Scroll Area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-6">
-        {chatMessages.map((msg) => (
-          <div
-            key={msg.id}
-            className={`flex items-start gap-3 ${
-              msg.sender === 'user' ? 'flex-row-reverse' : ''
-            }`}
-          >
-            {/* Avatar */}
-            <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 shadow-sm ${
-                msg.sender === 'user'
-                  ? 'bg-gradient-to-tr from-blue-600 to-indigo-600 text-white'
-                  : 'bg-gradient-to-tr from-purple-600 to-pink-600 text-white'
-              }`}
+        {/* 6 Quick Action Grid Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          {QUICK_ACTIONS.map((act, idx) => (
+            <button
+              key={idx}
+              onClick={() => {
+                setInputPrompt(`${act.title} for auth.py`);
+              }}
+              className="p-3.5 rounded-2xl bg-[#121723] hover:bg-[#181E2E] border border-[#1E2536] text-left transition space-y-1 group shadow-sm"
             >
-              {msg.sender === 'user' ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
+              <div className="flex items-center gap-2">
+                <span className="text-sm">{act.icon}</span>
+                <span className="text-xs font-bold text-slate-200 group-hover:text-indigo-300">
+                  {act.title}
+                </span>
+              </div>
+              <p className="text-[10px] text-slate-500">{act.desc}</p>
+            </button>
+          ))}
+        </div>
+
+        {/* Chat Thread */}
+        <div className="space-y-6 pt-2">
+          {/* Default Reference Chat Example 1: User */}
+          <div className="flex items-start gap-3 justify-end">
+            <div className="p-3.5 rounded-2xl bg-[#181E2E] border border-[#252E42] text-xs text-slate-200 max-w-xl space-y-1 shadow-sm">
+              <div className="flex items-center justify-between gap-4 text-[10px] text-indigo-400 font-semibold mb-1">
+                <span>You</span>
+                <span className="text-slate-500 font-mono">10:30 AM</span>
+              </div>
+              <p>Explain the purpose of auth.py in this project.</p>
+            </div>
+            <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+              SC
+            </div>
+          </div>
+
+          {/* Assistant Response */}
+          <div className="flex items-start gap-3">
+            <div className="w-8 h-8 rounded-full bg-purple-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0 shadow-sm">
+              <Bot className="w-4 h-4" />
             </div>
 
-            {/* Message Body */}
-            <div
-              className={`max-w-2xl rounded-2xl p-4 text-xs leading-relaxed shadow-sm ${
-                msg.sender === 'user'
-                  ? 'bg-blue-600 text-white font-medium rounded-tr-none'
-                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-tl-none space-y-3'
-              }`}
-            >
-              {/* Message Text with Simple Markdown formatting */}
-              <div className="whitespace-pre-wrap font-sans">
-                {msg.text.split('\n').map((line, idx) => {
-                  if (line.startsWith('### ')) {
-                    return <h3 key={idx} className="font-bold text-sm text-purple-400 mt-2 mb-1">{line.replace('### ', '')}</h3>;
-                  }
-                  return <p key={idx} className="mb-1">{line}</p>;
-                })}
+            <div className="flex-1 max-w-2xl p-4 rounded-2xl bg-[#121723] border border-[#1E2536] text-xs leading-relaxed space-y-3 shadow-md">
+              <span className="text-[10px] font-bold text-purple-400 block">AI Assistant</span>
+              <p className="text-slate-200">
+                The <code className="px-1.5 py-0.5 rounded bg-[#1A2130] text-indigo-300 font-mono text-[11px]">auth.py</code> file handles user authentication and authorization.
+              </p>
+              <p className="text-slate-300">It provides the following functionality:</p>
+              <ul className="list-disc pl-5 space-y-1 text-slate-300">
+                <li>User registration</li>
+                <li>User login</li>
+                <li>Password hashing</li>
+                <li>JWT token generation and validation</li>
+                <li>Role-based access control</li>
+              </ul>
+
+              {/* Code Snippet Card */}
+              <div className="rounded-xl border border-[#1E2536] bg-[#0A0D14] font-mono text-[11px] overflow-hidden">
+                <div className="flex items-center justify-between px-3 py-1.5 bg-[#121723] border-b border-[#1E2536]">
+                  <span className="text-slate-200 font-semibold">auth.py</span>
+                  <span className="text-[10px] px-2 py-0.5 rounded bg-[#1A2130] text-slate-400 font-sans">Python</span>
+                </div>
+                <pre className="p-3 text-slate-300 leading-6 overflow-x-auto">
+                  <code>
+                    <span className="text-slate-600 mr-4 select-none">1</span><span className="text-purple-400">from</span> fastapi <span className="text-purple-400">import</span> APIRouter, Depends, HTTPException{'\n'}
+                    <span className="text-slate-600 mr-4 select-none">2</span><span className="text-purple-400">from</span> passlib.context <span className="text-purple-400">import</span> CryptContext{'\n'}
+                    <span className="text-slate-600 mr-4 select-none">3</span><span className="text-purple-400">from</span> jose <span className="text-purple-400">import</span> JWTError, jwt{'\n'}
+                    <span className="text-slate-600 mr-4 select-none">4</span><span className="text-purple-400">from</span> datetime <span className="text-purple-400">import</span> datetime, timedelta{'\n'}
+                    <span className="text-slate-600 mr-4 select-none">5</span><span className="text-purple-400">from</span> .database <span className="text-purple-400">import</span> get_user{'\n'}
+                    <span className="text-slate-600 mr-4 select-none">6</span><span className="text-purple-400">from</span> .schemas <span className="text-purple-400">import</span> UserCreate
+                  </code>
+                </pre>
               </div>
 
-              {/* Code Citation Pills */}
-              {msg.citations && msg.citations.length > 0 && (
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
-                    <FileCode className="w-3 h-3 text-purple-400" /> Grounded Codebase Citations
-                  </span>
-                  <div className="flex flex-wrap gap-2">
-                    {msg.citations.map((cit, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => jumpToCitation(cit.filePath, cit.startLine)}
-                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-300 font-mono text-[10px] border border-purple-500/20 transition group"
-                        title={cit.snippet}
-                      >
-                        <span>{cit.filePath}</span>
-                        <span className="text-purple-400">L{cit.startLine}-L{cit.endLine}</span>
-                        <ExternalLink className="w-3 h-3 opacity-60 group-hover:opacity-100" />
-                      </button>
-                    ))}
-                  </div>
+              {/* Feedback & Action Buttons */}
+              <div className="flex items-center justify-between pt-2 border-t border-[#1E2536] text-[11px] text-slate-400">
+                <div className="flex items-center gap-2">
+                  <button className="p-1 hover:text-slate-200 transition"><ThumbsUp className="w-3.5 h-3.5" /></button>
+                  <button className="p-1 hover:text-slate-200 transition"><ThumbsDown className="w-3.5 h-3.5" /></button>
                 </div>
-              )}
-
-              {/* Formatted Code Block */}
-              {msg.codeBlock && (
-                <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-950 font-mono text-[11px] text-slate-100 shadow-md">
-                  <div className="flex items-center justify-between px-3 py-1.5 bg-slate-900 border-b border-slate-800 text-slate-400">
-                    <span className="text-[10px] uppercase font-bold text-purple-400">
-                      {msg.codeBlock.language} • {msg.codeBlock.filePath || 'snippet'}
-                    </span>
-                    <button
-                      onClick={() => handleCopyCode(msg.codeBlock!.code, msg.id)}
-                      className="flex items-center gap-1 text-[10px] hover:text-white transition"
-                    >
-                      {copiedId === msg.id ? (
-                        <Check className="w-3 h-3 text-emerald-400" />
-                      ) : (
-                        <Copy className="w-3 h-3" />
-                      )}
-                      <span>{copiedId === msg.id ? 'Copied!' : 'Copy Code'}</span>
-                    </button>
-                  </div>
-                  <pre className="p-3 overflow-x-auto text-emerald-400">
-                    <code>{msg.codeBlock.code}</code>
-                  </pre>
+                <div className="flex items-center gap-2">
+                  <button className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#1A2130] hover:bg-[#222A3E] text-slate-200 border border-[#252E42] transition">
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Regenerate</span>
+                  </button>
+                  <button className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#1A2130] hover:bg-[#222A3E] text-slate-200 border border-[#252E42] transition">
+                    <FileText className="w-3 h-3" />
+                    <span>Explain more</span>
+                  </button>
                 </div>
-              )}
-
-              <span className="text-[9px] text-slate-400 block text-right mt-1 font-mono">
-                {msg.timestamp}
-              </span>
+              </div>
             </div>
           </div>
-        ))}
-
-        {isGenerating && (
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-purple-600 to-pink-600 flex items-center justify-center text-white text-xs">
-              <Bot className="w-4 h-4 animate-spin" />
-            </div>
-            <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-500 flex items-center gap-2">
-              <Sparkles className="w-3.5 h-3.5 text-purple-400 animate-pulse" />
-              <span>Querying vector chunks in ChromaDB...</span>
-            </div>
-          </div>
-        )}
+        </div>
 
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Quick Prompt Chips */}
-      <div className="px-4 py-2 border-t border-slate-200 dark:border-slate-800/80 flex items-center gap-2 overflow-x-auto no-scrollbar">
-        <span className="text-[10px] font-bold uppercase text-slate-400 whitespace-nowrap flex items-center gap-1">
-          <Zap className="w-3 h-3 text-amber-400" /> Prompts:
-        </span>
-        {QUICK_PROMPTS.map((promptText, idx) => (
-          <button
-            key={idx}
-            onClick={() => {
-              setInputPrompt(promptText);
-            }}
-            className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-300 hover:border-purple-500/50 hover:text-purple-600 dark:hover:text-purple-400 transition whitespace-nowrap"
-          >
-            {promptText}
-          </button>
-        ))}
-      </div>
-
-      {/* Input Form Bar */}
-      <div className="p-4 border-t border-slate-200 dark:border-slate-800/80 bg-white/70 dark:bg-[#0B0F19]/80 backdrop-blur-md">
-        <div className="relative flex items-center">
+      {/* Input Box Bar */}
+      <div className="p-4 border-t border-[#1E2536] bg-[#0A0D14] space-y-2">
+        <div className="relative flex items-center bg-[#121723] border border-[#1E2536] rounded-2xl p-2 focus-within:border-indigo-500/80 transition">
           <textarea
             value={inputPrompt}
             onChange={(e) => setInputPrompt(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask AI Assistant about your codebase, bugs, or API structure... (Shift+Enter for new line)"
-            rows={2}
-            className="w-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl pl-4 pr-12 py-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-purple-500/80 focus:ring-1 focus:ring-purple-500/50 resize-none transition"
+            placeholder="Ask a question about your code..."
+            rows={1}
+            className="flex-1 bg-transparent px-3 text-xs text-slate-100 focus:outline-none resize-none font-sans"
           />
-          <button
-            onClick={handleSend}
-            disabled={!inputPrompt.trim() || isGenerating}
-            className="absolute right-3 p-2 rounded-lg bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white disabled:opacity-40 disabled:cursor-not-allowed transition shadow-md"
-          >
-            <Send className="w-4 h-4" />
-          </button>
+
+          <div className="flex items-center gap-2 pr-2">
+            <button className="p-1.5 text-slate-400 hover:text-slate-200 transition" title="Attach file">
+              <Paperclip className="w-4 h-4" />
+            </button>
+            <button className="p-1.5 text-slate-400 hover:text-slate-200 transition" title="Insert code tag">
+              <Code className="w-4 h-4" />
+            </button>
+            <button
+              onClick={handleSend}
+              disabled={!inputPrompt.trim() || isGenerating}
+              className="p-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white disabled:opacity-40 transition shadow-md"
+            >
+              <Send className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
+
+        <p className="text-[10px] text-center text-slate-500">
+          AI can make mistakes. Consider checking important information.
+        </p>
       </div>
     </div>
   );

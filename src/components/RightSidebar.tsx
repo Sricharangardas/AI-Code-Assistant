@@ -2,254 +2,180 @@
 
 import React, { useState } from 'react';
 import { useApp } from '@/context/AppContext';
-import { FileTreeNode, CodeFile } from '@/lib/types';
 import { 
   Folder, 
   FolderOpen, 
   FileCode, 
   ChevronRight, 
   ChevronDown, 
-  Database, 
-  Sparkles, 
-  Activity,
-  Code,
-  ShieldAlert,
-  Terminal
+  RotateCcw,
+  Sparkles,
+  Command
 } from 'lucide-react';
 
-interface TreeNodeProps {
-  node: FileTreeNode;
-  onSelectFile: (file: CodeFile) => void;
-  selectedFilePath?: string;
-}
-
-const TreeNode: React.FC<TreeNodeProps> = ({ node, onSelectFile, selectedFilePath }) => {
-  const [isOpen, setIsOpen] = useState(true);
-  const { currentProject } = useApp();
-
-  if (node.type === 'folder') {
-    return (
-      <div className="space-y-0.5">
-        <button
-          onClick={() => setIsOpen(!isOpen)}
-          className="w-full flex items-center gap-1.5 px-2 py-1 rounded text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800/50 transition font-medium"
-        >
-          {isOpen ? (
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-          ) : (
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-          )}
-          {isOpen ? (
-            <FolderOpen className="w-4 h-4 text-blue-500" />
-          ) : (
-            <Folder className="w-4 h-4 text-blue-500" />
-          )}
-          <span className="truncate">{node.name}</span>
-        </button>
-        {isOpen && node.children && (
-          <div className="pl-3.5 space-y-0.5 border-l border-slate-200 dark:border-slate-800 ml-2">
-            {node.children.map((child) => (
-              <TreeNode
-                key={child.id}
-                node={child}
-                onSelectFile={onSelectFile}
-                selectedFilePath={selectedFilePath}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  const isSelected = selectedFilePath === node.path;
-  const targetFile = currentProject.files.find((f) => f.path === node.path);
-
-  return (
-    <button
-      onClick={() => {
-        if (targetFile) onSelectFile(targetFile);
-      }}
-      className={`w-full flex items-center justify-between px-2 py-1 rounded text-xs transition ${
-        isSelected
-          ? 'bg-purple-600 text-white font-medium shadow-sm'
-          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-slate-800/50'
-      }`}
-    >
-      <div className="flex items-center gap-1.5 truncate">
-        <FileCode
-          className={`w-3.5 h-3.5 ${
-            isSelected ? 'text-white' : 'text-purple-400'
-          }`}
-        />
-        <span className="truncate">{node.name}</span>
-      </div>
-      {node.lineCount && (
-        <span
-          className={`text-[9px] font-mono ${
-            isSelected ? 'text-purple-100' : 'text-slate-400 dark:text-slate-500'
-          }`}
-        >
-          {node.lineCount}L
-        </span>
-      )}
-    </button>
-  );
-};
-
 export const RightSidebar: React.FC = () => {
-  const { currentProject, selectedFile, setSelectedFile, setActiveTab, addChatMessage } = useApp();
-  const [activeRightTab, setActiveRightTab] = useState<'tree' | 'chunks' | 'stats'>('tree');
+  const { setSelectedFile, selectedFile } = useApp();
+  const [openFolders, setOpenFolders] = useState<{ [key: string]: boolean }>({
+    'E-Commerce-Backend': true,
+    'app': true,
+  });
 
-  const handleQuickPrompt = (prompt: string) => {
-    setActiveTab('chat');
-    addChatMessage({
-      sender: 'user',
-      text: prompt
+  const toggleFolder = (folderName: string) => {
+    setOpenFolders((prev) => ({ ...prev, [folderName]: !prev[folderName] }));
+  };
+
+  const handleSelectFile = (fileName: string, path: string) => {
+    setSelectedFile({
+      id: fileName,
+      name: fileName,
+      path: path,
+      language: fileName.endsWith('.py') ? 'python' : 'text',
+      content: `from fastapi import APIRouter, Depends, HTTPException\nfrom passlib.context import CryptContext\nfrom jose import JWTError, jwt\nfrom datetime import datetime, timedelta\nfrom .database import get_user\nfrom .schemas import UserCreate`,
+      sizeBytes: 2420,
+      lineCount: 62
     });
   };
 
   return (
-    <aside className="w-72 border-l border-slate-200 dark:border-slate-800/80 bg-slate-50/50 dark:bg-[#111726]/80 backdrop-blur-md flex flex-col justify-between select-none h-[calc(100vh-3.5rem)] transition-colors">
-      {/* Top Header & Tab Toggle */}
-      <div className="p-3 border-b border-slate-200 dark:border-slate-800 space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-            Project Inspector
-          </span>
-          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-            RAG Indexed
-          </span>
-        </div>
+    <aside className="w-72 border-l border-[#1E2536] bg-[#0A0D14] flex flex-col justify-between select-none h-[calc(100vh-3.5rem)] text-slate-300 p-3 space-y-4 overflow-y-auto">
+      <div className="space-y-4">
+        {/* Project Overview Card */}
+        <div className="p-3.5 rounded-2xl bg-[#121723] border border-[#1E2536] space-y-3">
+          <span className="text-xs font-bold text-slate-100 block">Project Overview</span>
 
-        {/* Tab Switcher */}
-        <div className="grid grid-cols-3 p-1 rounded-lg bg-slate-200/60 dark:bg-slate-900/60 text-xs">
-          <button
-            onClick={() => setActiveRightTab('tree')}
-            className={`py-1 rounded font-medium transition text-[11px] ${
-              activeRightTab === 'tree'
-                ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
-                : 'text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            Files
-          </button>
-          <button
-            onClick={() => setActiveRightTab('chunks')}
-            className={`py-1 rounded font-medium transition text-[11px] ${
-              activeRightTab === 'chunks'
-                ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
-                : 'text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            Chunks
-          </button>
-          <button
-            onClick={() => setActiveRightTab('stats')}
-            className={`py-1 rounded font-medium transition text-[11px] ${
-              activeRightTab === 'stats'
-                ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
-                : 'text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            Stats
-          </button>
-        </div>
-      </div>
-
-      {/* Center Content */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-4">
-        {activeRightTab === 'tree' && (
-          <div className="space-y-2">
-            {currentProject.tree.map((node) => (
-              <TreeNode
-                key={node.id}
-                node={node}
-                onSelectFile={setSelectedFile}
-                selectedFilePath={selectedFile?.path}
-              />
-            ))}
+          <div className="flex items-center justify-between bg-[#1A2130] p-2 rounded-xl border border-[#252E42]">
+            <span className="text-xs font-medium text-slate-200">E-Commerce-Backend</span>
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-400">
+              Python
+            </span>
           </div>
-        )}
 
-        {activeRightTab === 'chunks' && (
-          <div className="space-y-3">
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Vector chunks stored in local ChromaDB memory for instant RAG lookup:
-            </p>
-            {currentProject.chunks.map((chk) => (
-              <div
-                key={chk.id}
-                className="p-2.5 rounded-lg bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 space-y-1"
+          <div className="space-y-2 text-xs">
+            <div className="flex justify-between text-slate-400">
+              <span>Language</span>
+              <span className="font-semibold text-slate-200">Python</span>
+            </div>
+            <div className="flex justify-between text-slate-400">
+              <span>Framework</span>
+              <span className="font-semibold text-slate-200">FastAPI</span>
+            </div>
+            <div className="flex justify-between text-slate-400">
+              <span>Files</span>
+              <span className="font-semibold text-slate-200">128</span>
+            </div>
+            <div className="flex justify-between text-slate-400">
+              <span>Lines of Code</span>
+              <span className="font-semibold text-slate-200">24,531</span>
+            </div>
+            <div className="flex justify-between text-slate-400">
+              <span>Last Indexed</span>
+              <span className="font-semibold text-slate-200">Today, 10:20 AM</span>
+            </div>
+          </div>
+
+          <button className="w-full py-2 rounded-xl bg-[#1A2130] hover:bg-[#222A3E] text-slate-200 text-xs font-medium border border-[#252E42] transition flex items-center justify-center gap-2">
+            <RotateCcw className="w-3.5 h-3.5 text-indigo-400" />
+            <span>Re-index Project</span>
+          </button>
+        </div>
+
+        {/* Project Structure Folder Tree */}
+        <div className="space-y-2">
+          <span className="text-xs font-bold text-slate-100 block">Project Structure</span>
+
+          <div className="text-xs space-y-1 font-mono">
+            {/* Root Folder */}
+            <div>
+              <button
+                onClick={() => toggleFolder('E-Commerce-Backend')}
+                className="flex items-center gap-1.5 py-1 text-amber-400 font-semibold w-full text-left"
               >
-                <div className="flex items-center justify-between text-[10px] font-mono">
-                  <span className="text-purple-600 dark:text-purple-400 truncate">
-                    {chk.filePath}
-                  </span>
-                  <span className="text-slate-400">
-                    L{chk.startLine}-L{chk.endLine}
-                  </span>
+                {openFolders['E-Commerce-Backend'] ? (
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                ) : (
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                )}
+                <Folder className="w-4 h-4 fill-amber-400/20" />
+                <span>E-Commerce-Backend</span>
+              </button>
+
+              {openFolders['E-Commerce-Backend'] && (
+                <div className="pl-4 space-y-1 border-l border-[#1E2536] ml-2">
+                  {/* app folder */}
+                  <div>
+                    <button
+                      onClick={() => toggleFolder('app')}
+                      className="flex items-center gap-1.5 py-1 text-slate-300 w-full text-left"
+                    >
+                      {openFolders['app'] ? (
+                        <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                      ) : (
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                      )}
+                      <Folder className="w-4 h-4 text-amber-400 fill-amber-400/20" />
+                      <span>app</span>
+                    </button>
+
+                    {openFolders['app'] && (
+                      <div className="pl-4 space-y-1 border-l border-[#1E2536] ml-2 text-slate-400">
+                        <div className="flex items-center gap-1.5 py-0.5"><ChevronRight className="w-3 h-3 text-slate-500" /><Folder className="w-3.5 h-3.5 text-amber-400" />routers</div>
+                        <div className="flex items-center gap-1.5 py-0.5"><ChevronRight className="w-3 h-3 text-slate-500" /><Folder className="w-3.5 h-3.5 text-amber-400" />models</div>
+                        <div className="flex items-center gap-1.5 py-0.5"><ChevronRight className="w-3 h-3 text-slate-500" /><Folder className="w-3.5 h-3.5 text-amber-400" />schemas</div>
+                        <div className="flex items-center gap-1.5 py-0.5"><ChevronRight className="w-3 h-3 text-slate-500" /><Folder className="w-3.5 h-3.5 text-amber-400" />services</div>
+                        <div className="flex items-center gap-1.5 py-0.5"><ChevronRight className="w-3 h-3 text-slate-500" /><Folder className="w-3.5 h-3.5 text-amber-400" />utils</div>
+
+                        <button onClick={() => handleSelectFile('main.py', 'app/main.py')} className="flex items-center gap-1.5 py-1 text-slate-400 hover:text-white w-full text-left">
+                          <FileCode className="w-3.5 h-3.5 text-blue-400" />
+                          <span>main.py</span>
+                        </button>
+
+                        <button onClick={() => handleSelectFile('auth.py', 'app/auth.py')} className="flex items-center gap-1.5 py-1 px-1.5 rounded bg-indigo-600/30 text-indigo-300 font-semibold w-full text-left">
+                          <FileCode className="w-3.5 h-3.5 text-indigo-400" />
+                          <span>auth.py</span>
+                        </button>
+
+                        <button onClick={() => handleSelectFile('database.py', 'app/database.py')} className="flex items-center gap-1.5 py-1 text-slate-400 hover:text-white w-full text-left">
+                          <FileCode className="w-3.5 h-3.5 text-blue-400" />
+                          <span>database.py</span>
+                        </button>
+
+                        <button onClick={() => handleSelectFile('config.py', 'app/config.py')} className="flex items-center gap-1.5 py-1 text-slate-400 hover:text-white w-full text-left">
+                          <FileCode className="w-3.5 h-3.5 text-blue-400" />
+                          <span>config.py</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5 py-1 text-slate-400"><FileCode className="w-3.5 h-3.5 text-slate-500" />requirements.txt</div>
+                  <div className="flex items-center gap-1.5 py-1 text-slate-400"><FileCode className="w-3.5 h-3.5 text-slate-500" />README.md</div>
                 </div>
-                <p className="text-[11px] font-mono text-slate-700 dark:text-slate-300 line-clamp-2 bg-slate-200/50 dark:bg-slate-950 p-1.5 rounded">
-                  {chk.content}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {activeRightTab === 'stats' && (
-          <div className="space-y-3">
-            <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-slate-500 dark:text-slate-400">Health Score</span>
-                <span className="text-sm font-bold text-emerald-500">
-                  {currentProject.stats.healthScore}/100
-                </span>
-              </div>
-              <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
-                <div
-                  className="bg-gradient-to-r from-emerald-500 to-teal-400 h-full"
-                  style={{ width: `${currentProject.stats.healthScore}%` }}
-                ></div>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                Language Breakdown
-              </span>
-              {Object.entries(currentProject.stats.languages).map(([lang, pct]) => (
-                <div key={lang} className="flex items-center justify-between text-xs">
-                  <span className="capitalize text-slate-700 dark:text-slate-300">{lang}</span>
-                  <span className="font-mono text-slate-500 dark:text-slate-400">{pct}%</span>
-                </div>
-              ))}
+              )}
             </div>
           </div>
-        )}
-      </div>
+        </div>
 
-      {/* Bottom Section: Quick AI Action Chips */}
-      <div className="p-3 border-t border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-slate-900/40 space-y-2">
-        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-          <Sparkles className="w-3 h-3 text-purple-400" /> Quick Commands
-        </span>
-        <div className="space-y-1">
-          <button
-            onClick={() => handleQuickPrompt('Explain this project structure and architecture')}
-            className="w-full text-left px-2.5 py-1.5 rounded bg-slate-100 dark:bg-slate-800/60 hover:bg-purple-500/10 hover:text-purple-600 dark:hover:text-purple-400 text-xs text-slate-600 dark:text-slate-300 transition truncate flex items-center gap-2"
-          >
-            <Code className="w-3 h-3 text-blue-400" />
-            <span className="truncate">Explain project architecture</span>
-          </button>
-          <button
-            onClick={() => handleQuickPrompt('Find security vulnerabilities and bugs in auth.py')}
-            className="w-full text-left px-2.5 py-1.5 rounded bg-slate-100 dark:bg-slate-800/60 hover:bg-purple-500/10 hover:text-purple-600 dark:hover:text-purple-400 text-xs text-slate-600 dark:text-slate-300 transition truncate flex items-center gap-2"
-          >
-            <ShieldAlert className="w-3 h-3 text-amber-400" />
-            <span className="truncate">Find security bugs</span>
-          </button>
+        {/* Top Commands Section */}
+        <div className="p-3.5 rounded-2xl bg-[#121723] border border-[#1E2536] space-y-2">
+          <span className="text-xs font-bold text-slate-100 block">Top Commands</span>
+          <div className="space-y-2 text-xs">
+            <div className="flex justify-between items-center text-slate-400">
+              <span>Explain Code</span>
+              <kbd className="px-1.5 py-0.5 rounded text-[10px] bg-[#1A2130] text-slate-300 border border-[#252E42] font-mono">Ctrl E</kbd>
+            </div>
+            <div className="flex justify-between items-center text-slate-400">
+              <span>Find Bugs</span>
+              <kbd className="px-1.5 py-0.5 rounded text-[10px] bg-[#1A2130] text-slate-300 border border-[#252E42] font-mono">Ctrl B</kbd>
+            </div>
+            <div className="flex justify-between items-center text-slate-400">
+              <span>Generate Code</span>
+              <kbd className="px-1.5 py-0.5 rounded text-[10px] bg-[#1A2130] text-slate-300 border border-[#252E42] font-mono">Ctrl G</kbd>
+            </div>
+            <div className="flex justify-between items-center text-slate-400">
+              <span>Generate Docs</span>
+              <kbd className="px-1.5 py-0.5 rounded text-[10px] bg-[#1A2130] text-slate-300 border border-[#252E42] font-mono">Ctrl D</kbd>
+            </div>
+          </div>
         </div>
       </div>
     </aside>

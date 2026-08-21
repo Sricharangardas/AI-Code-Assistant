@@ -1,244 +1,292 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useApp } from '@/context/AppContext';
-import { processProjectFiles, parseGitUrl } from '@/lib/projectParser';
-import { 
-  UploadCloud, 
-  GitBranch, 
-  Folder, 
-  FileCode, 
-  Sparkles, 
-  CheckCircle2, 
-  ShieldCheck, 
+import { processProjectFiles, processZipFile, parseGitUrl } from '@/lib/projectParser';
+import {
+  UploadCloud,
+  GitBranch,
+  Folder,
+  FileCode,
+  CheckCircle2,
+  Loader2,
   AlertCircle,
-  FileArchive
+  X,
 } from 'lucide-react';
+
+type UploadTab = 'zip' | 'git' | 'folder' | 'files';
 
 export const ProjectUploader: React.FC = () => {
   const { setCurrentProject, setActiveTab, setSelectedFile } = useApp();
+  const [activeTab, setTab] = useState<UploadTab>('zip');
   const [gitUrl, setGitUrl] = useState('');
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [activeTab, setActiveTabTab] = useState<'zip' | 'git' | 'folder' | 'files'>('zip');
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [status, setStatus] = useState<{ type: 'idle' | 'loading' | 'success' | 'error'; msg: string }>({
+    type: 'idle',
+    msg: '',
+  });
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const folderInputRef = useRef<HTMLInputElement>(null);
 
-  const SUPPORTED_LANGUAGES = [
-    'Python', 'Java', 'JavaScript', 'TypeScript', 'C++', 'C#', 'Go', 'PHP', 'Rust', 'Kotlin', 'Swift'
-  ];
-
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const uploadedFiles = e.target.files;
-    if (!uploadedFiles || uploadedFiles.length === 0) return;
-
-    setIsProcessing(true);
-    setStatusMsg('Reading files and filtering binaries/node_modules...');
-
-    setTimeout(() => {
-      const parsedProject = processProjectFiles(
-        Array.from(uploadedFiles),
-        'Uploaded Project Workspace'
-      );
-      setCurrentProject(parsedProject);
-      if (parsedProject.files.length > 0) {
-        setSelectedFile(parsedProject.files[0]);
-      }
-      setIsProcessing(false);
-      setStatusMsg('Project successfully parsed & indexed in ChromaDB RAG!');
-      setTimeout(() => {
-        setActiveTab('chat');
-      }, 1200);
-    }, 1000);
+  const handleSuccess = (project: any) => {
+    setCurrentProject(project);
+    if (project.files.length > 0) {
+      setSelectedFile(project.files[0]);
+    }
+    setStatus({
+      type: 'success',
+      msg: `✅ "${project.name}" — ${project.files.length} files indexed, ${project.chunks.length} RAG chunks ready!`,
+    });
+    setTimeout(() => setActiveTab('chat'), 1400);
   };
 
+  const handleError = (err: any) => {
+    setStatus({ type: 'error', msg: `❌ ${err?.message || 'Upload failed. Please try again.'}` });
+  };
+
+  // ── ZIP Upload ─────────────────────────────────────────
+  const handleZipUpload = async (file: File) => {
+    if (!file.name.endsWith('.zip')) {
+      setStatus({ type: 'error', msg: '❌ Please upload a valid .zip file.' });
+      return;
+    }
+    setStatus({ type: 'loading', msg: `📦 Extracting "${file.name}"...` });
+    try {
+      const project = await processZipFile(file);
+      handleSuccess(project);
+    } catch (err) {
+      handleError(err);
+    }
+  };
+
+  // ── Folder / Files Upload ─────────────────────────────
+  const handleFilesUpload = async (files: FileList | null, projectName?: string) => {
+    if (!files || files.length === 0) return;
+    const name = projectName || (files[0] as any).webkitRelativePath?.split('/')[0] || 'Uploaded Project';
+    setStatus({ type: 'loading', msg: `🔍 Parsing ${files.length} files from "${name}"...` });
+    try {
+      const project = await processProjectFiles(Array.from(files), name);
+      handleSuccess(project);
+    } catch (err) {
+      handleError(err);
+    }
+  };
+
+  // ── Git URL Ingest ────────────────────────────────────
   const handleGitIngest = () => {
     if (!gitUrl.trim()) return;
-    setIsProcessing(true);
-    setStatusMsg(`Connecting to Git repository: ${gitUrl}...`);
-
+    setStatus({ type: 'loading', msg: `🔗 Connecting to repository...` });
     setTimeout(() => {
-      const parsedProject = parseGitUrl(gitUrl);
-      setCurrentProject(parsedProject);
-      if (parsedProject.files.length > 0) {
-        setSelectedFile(parsedProject.files[0]);
+      try {
+        const project = parseGitUrl(gitUrl.trim());
+        handleSuccess(project);
+      } catch (err) {
+        handleError(err);
       }
-      setIsProcessing(false);
-      setStatusMsg('Git repository cloned & vectorized into RAG engine!');
-      setTimeout(() => {
-        setActiveTab('chat');
-      }, 1200);
-    }, 1500);
+    }, 800);
   };
 
+  // ── Drag & Drop ───────────────────────────────────────
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const files = e.dataTransfer.files;
+    if (!files.length) return;
+    if (files[0].name.endsWith('.zip')) {
+      await handleZipUpload(files[0]);
+    } else {
+      await handleFilesUpload(files, files[0].name.split('.')[0]);
+    }
+  };
+
+  const TABS: Array<{ id: UploadTab; label: string; icon: React.ReactNode; hint: string }> = [
+    { id: 'zip', label: 'ZIP Archive', icon: <UploadCloud className="w-4 h-4" />, hint: 'Upload a .zip file of your project' },
+    { id: 'git', label: 'Git Repository', icon: <GitBranch className="w-4 h-4" />, hint: 'Paste a GitHub / GitLab URL' },
+    { id: 'folder', label: 'Local Folder', icon: <Folder className="w-4 h-4" />, hint: 'Select an entire project folder' },
+    { id: 'files', label: 'Single Files', icon: <FileCode className="w-4 h-4" />, hint: 'Pick individual source files' },
+  ];
+
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-6">
-      {/* Header Banner */}
-      <div className="p-6 rounded-2xl bg-gradient-to-r from-purple-600/10 via-blue-600/10 to-pink-600/10 border border-purple-500/20 text-center space-y-2">
-        <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-600 to-blue-600 flex items-center justify-center mx-auto shadow-mac-glow text-white">
-          <UploadCloud className="w-6 h-6" />
+    <div className="p-6 max-w-3xl mx-auto h-full overflow-y-auto space-y-6">
+      {/* Header */}
+      <div className="text-center space-y-2 pt-4">
+        <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 flex items-center justify-center mx-auto shadow-lg">
+          <UploadCloud className="w-6 h-6 text-white" />
         </div>
-        <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-          Upload Software Project
-        </h2>
-        <p className="text-xs text-slate-600 dark:text-slate-400 max-w-lg mx-auto">
-          Upload an entire project ZIP, folder, or Git repository URL. Our RAG engine automatically parses files, ignores binaries & <code className="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono">node_modules</code>, and builds vector chunks for instant AI reasoning.
+        <h2 className="text-xl font-bold text-slate-100">Upload Your Project</h2>
+        <p className="text-xs text-slate-400 max-w-md mx-auto">
+          Upload any codebase — ZIP, Git URL, folder, or individual files. Our parser automatically
+          ignores <code className="bg-slate-800 px-1 rounded font-mono">node_modules</code>,{' '}
+          <code className="bg-slate-800 px-1 rounded font-mono">.git</code>, binaries and builds a
+          RAG vector index for instant AI reasoning.
         </p>
-
-        {/* Supported Languages Badges */}
-        <div className="pt-2 flex items-center justify-center gap-1.5 flex-wrap">
-          {SUPPORTED_LANGUAGES.map((lang) => (
-            <span
-              key={lang}
-              className="text-[10px] px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono border border-slate-200 dark:border-slate-700 shadow-sm"
-            >
-              {lang}
-            </span>
-          ))}
-        </div>
       </div>
 
-      {/* Mode Switcher Tabs */}
-      <div className="grid grid-cols-4 p-1 rounded-xl bg-slate-200 dark:bg-slate-900 text-xs font-medium">
-        <button
-          onClick={() => setActiveTabTab('zip')}
-          className={`py-2 rounded-lg transition flex items-center justify-center gap-2 ${
-            activeTab === 'zip'
-              ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm font-semibold'
-              : 'text-slate-600 dark:text-slate-400'
-          }`}
-        >
-          <FileArchive className="w-4 h-4 text-purple-400" />
-          <span>ZIP Project</span>
-        </button>
-        <button
-          onClick={() => setActiveTabTab('git')}
-          className={`py-2 rounded-lg transition flex items-center justify-center gap-2 ${
-            activeTab === 'git'
-              ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm font-semibold'
-              : 'text-slate-600 dark:text-slate-400'
-          }`}
-        >
-          <GitBranch className="w-4 h-4 text-blue-400" />
-          <span>Git Repository</span>
-        </button>
-        <button
-          onClick={() => setActiveTabTab('folder')}
-          className={`py-2 rounded-lg transition flex items-center justify-center gap-2 ${
-            activeTab === 'folder'
-              ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm font-semibold'
-              : 'text-slate-600 dark:text-slate-400'
-          }`}
-        >
-          <Folder className="w-4 h-4 text-amber-400" />
-          <span>Entire Folder</span>
-        </button>
-        <button
-          onClick={() => setActiveTabTab('files')}
-          className={`py-2 rounded-lg transition flex items-center justify-center gap-2 ${
-            activeTab === 'files'
-              ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm font-semibold'
-              : 'text-slate-600 dark:text-slate-400'
-          }`}
-        >
-          <FileCode className="w-4 h-4 text-emerald-400" />
-          <span>Single Files</span>
-        </button>
+      {/* Tab Selector */}
+      <div className="grid grid-cols-4 p-1 rounded-xl bg-[#121723] border border-[#1E2536] text-xs gap-1">
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => { setTab(tab.id); setStatus({ type: 'idle', msg: '' }); }}
+            className={`flex flex-col items-center gap-1.5 py-2.5 rounded-lg transition font-medium ${
+              activeTab === tab.id
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-[#1A2130]'
+            }`}
+          >
+            {tab.icon}
+            <span>{tab.label}</span>
+          </button>
+        ))}
       </div>
 
-      {/* Tab Panels */}
-      <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+      {/* Panel */}
+      <div className="rounded-2xl bg-[#121723] border border-[#1E2536] overflow-hidden">
+        {/* ZIP Upload */}
         {activeTab === 'zip' && (
-          <div className="border-2 border-dashed border-slate-300 dark:border-slate-800 rounded-xl p-8 text-center space-y-3 hover:border-purple-500 transition relative">
-            <UploadCloud className="w-10 h-10 text-purple-500 mx-auto animate-bounce" />
+          <div
+            onDrop={handleDrop}
+            onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+            onDragLeave={() => setIsDragging(false)}
+            onClick={() => fileInputRef.current?.click()}
+            className={`p-12 text-center cursor-pointer transition space-y-4 border-2 border-dashed rounded-2xl m-2 ${
+              isDragging
+                ? 'border-indigo-500 bg-indigo-500/10'
+                : 'border-[#252E42] hover:border-indigo-500/50 hover:bg-[#1A2130]'
+            }`}
+          >
+            <UploadCloud className={`w-12 h-12 mx-auto ${isDragging ? 'text-indigo-400' : 'text-slate-500'}`} />
             <div>
-              <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                Drop your project ZIP file here
+              <p className="text-sm font-semibold text-slate-200">
+                Drop your project ZIP here
               </p>
-              <p className="text-xs text-slate-400 mt-1">Supports .zip files up to 50MB</p>
+              <p className="text-xs text-slate-500 mt-1">
+                or click to browse — supports .zip files up to 50MB
+              </p>
             </div>
             <input
+              ref={fileInputRef}
               type="file"
               accept=".zip"
-              onChange={handleFileUpload}
-              className="absolute inset-0 opacity-0 cursor-pointer"
+              className="hidden"
+              onChange={(e) => {
+                if (e.target.files?.[0]) handleZipUpload(e.target.files[0]);
+              }}
             />
           </div>
         )}
 
+        {/* Git URL */}
         {activeTab === 'git' && (
-          <div className="space-y-4">
+          <div className="p-6 space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Git Repository Clone URL
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                Git Repository URL
               </label>
               <div className="flex gap-2">
                 <input
                   type="text"
                   value={gitUrl}
                   onChange={(e) => setGitUrl(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleGitIngest()}
                   placeholder="https://github.com/username/project.git"
-                  className="flex-1 bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:border-blue-500"
+                  className="flex-1 bg-[#0A0D14] border border-[#252E42] rounded-xl px-4 py-2.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500 placeholder-slate-600"
                 />
                 <button
                   onClick={handleGitIngest}
-                  disabled={!gitUrl.trim() || isProcessing}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-medium text-xs shadow-md disabled:opacity-40 transition"
+                  disabled={!gitUrl.trim() || status.type === 'loading'}
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold text-xs shadow-md disabled:opacity-40 transition"
                 >
-                  Clone & Vectorize
+                  Ingest
                 </button>
               </div>
+              <p className="text-[10px] text-slate-500 mt-1.5">
+                Note: Git cloning runs on the backend. In local mode, a simulated project is generated.
+              </p>
             </div>
           </div>
         )}
 
+        {/* Folder Upload */}
         {activeTab === 'folder' && (
-          <div className="border-2 border-dashed border-slate-300 dark:border-slate-800 rounded-xl p-8 text-center space-y-3 hover:border-blue-500 transition relative">
-            <Folder className="w-10 h-10 text-blue-500 mx-auto" />
+          <div
+            onClick={() => folderInputRef.current?.click()}
+            className="p-12 text-center cursor-pointer border-2 border-dashed border-[#252E42] hover:border-blue-500/50 hover:bg-[#1A2130] rounded-2xl m-2 transition space-y-4"
+          >
+            <Folder className="w-12 h-12 mx-auto text-amber-400" />
             <div>
-              <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                Select Local Directory Folder
-              </p>
-              <p className="text-xs text-slate-400 mt-1">
-                Auto-ignores node_modules, .git, and binary assets
+              <p className="text-sm font-semibold text-slate-200">Select your project folder</p>
+              <p className="text-xs text-slate-500 mt-1">
+                Automatically ignores <code className="font-mono bg-slate-800 px-1 rounded">node_modules</code>,{' '}
+                <code className="font-mono bg-slate-800 px-1 rounded">.git</code>, and binary files
               </p>
             </div>
             <input
+              ref={folderInputRef}
               type="file"
               // @ts-ignore
               webkitdirectory=""
               directory=""
               multiple
-              onChange={handleFileUpload}
-              className="absolute inset-0 opacity-0 cursor-pointer"
+              className="hidden"
+              onChange={(e) => handleFilesUpload(e.target.files)}
             />
           </div>
         )}
 
+        {/* Single Files */}
         {activeTab === 'files' && (
-          <div className="border-2 border-dashed border-slate-300 dark:border-slate-800 rounded-xl p-8 text-center space-y-3 hover:border-emerald-500 transition relative">
-            <FileCode className="w-10 h-10 text-emerald-500 mx-auto" />
+          <div
+            onClick={() => {
+              const input = document.createElement('input');
+              input.type = 'file';
+              input.multiple = true;
+              input.onchange = (e) => handleFilesUpload((e.target as HTMLInputElement).files);
+              input.click();
+            }}
+            className="p-12 text-center cursor-pointer border-2 border-dashed border-[#252E42] hover:border-emerald-500/50 hover:bg-[#1A2130] rounded-2xl m-2 transition space-y-4"
+          >
+            <FileCode className="w-12 h-12 mx-auto text-emerald-400" />
             <div>
-              <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                Upload Individual Source Files
-              </p>
-              <p className="text-xs text-slate-400 mt-1">
-                Select .py, .ts, .js, .java, .cpp, .go, .rs files
+              <p className="text-sm font-semibold text-slate-200">Upload individual source files</p>
+              <p className="text-xs text-slate-500 mt-1">
+                .py, .ts, .js, .java, .go, .rs, .cpp, .cs and more
               </p>
             </div>
-            <input
-              type="file"
-              multiple
-              onChange={handleFileUpload}
-              className="absolute inset-0 opacity-0 cursor-pointer"
-            />
           </div>
         )}
+      </div>
 
-        {statusMsg && (
-          <div className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/20 text-xs text-purple-600 dark:text-purple-300 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-            <span>{statusMsg}</span>
-          </div>
-        )}
+      {/* Status Message */}
+      {status.type !== 'idle' && (
+        <div
+          className={`p-4 rounded-xl border text-xs flex items-start gap-3 ${
+            status.type === 'loading'
+              ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-300'
+              : status.type === 'success'
+              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+              : 'bg-red-500/10 border-red-500/30 text-red-300'
+          }`}
+        >
+          {status.type === 'loading' && <Loader2 className="w-4 h-4 animate-spin flex-shrink-0 mt-0.5" />}
+          {status.type === 'success' && <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5" />}
+          {status.type === 'error' && <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />}
+          <span>{status.msg}</span>
+        </div>
+      )}
+
+      {/* Supported Languages */}
+      <div className="text-center space-y-2">
+        <span className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">
+          Supported Languages
+        </span>
+        <div className="flex flex-wrap justify-center gap-1.5">
+          {['Python', 'TypeScript', 'JavaScript', 'Java', 'Go', 'Rust', 'C++', 'C#', 'PHP', 'Kotlin', 'Swift', 'Ruby'].map((lang) => (
+            <span key={lang} className="text-[10px] px-2 py-0.5 rounded-full bg-[#1A2130] text-slate-400 border border-[#252E42] font-mono">
+              {lang}
+            </span>
+          ))}
+        </div>
       </div>
     </div>
   );

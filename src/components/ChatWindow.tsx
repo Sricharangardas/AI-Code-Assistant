@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '@/context/AppContext';
-import { generateCodeChunks, retrieveRelevantChunks, generateRAGAnswer } from '@/lib/ragEngine';
+import api from '@/lib/api';
 import { 
   Send, 
   Bot, 
@@ -41,20 +41,30 @@ export const ChatWindow: React.FC = () => {
 
     setIsGenerating(true);
 
-    setTimeout(() => {
-      const chunks = generateCodeChunks(currentProject.files);
-      const relevant = retrieveRelevantChunks(userText, chunks, 4);
-      const ragResult = generateRAGAnswer(userText, relevant, currentProject.files);
-
-      addChatMessage({
-        sender: 'assistant',
-        text: ragResult.text,
-        citations: ragResult.citations,
-        codeBlock: ragResult.codeBlock
+    // Call backend API for answer
+    api
+      .postChat({
+        prompt: userText,
+        project_id: currentProject.id,
+        top_k: 5,
+      })
+      .then((resp) => {
+        addChatMessage({
+          sender: 'assistant',
+          text: resp.answer,
+          citations: resp.citations,
+          codeBlock: resp.codeBlock,
+        });
+      })
+      .catch((err) => {
+        addChatMessage({
+          sender: 'assistant',
+          text: 'Failed to get response from server.',
+        });
+      })
+      .finally(() => {
+        setIsGenerating(false);
       });
-
-      setIsGenerating(false);
-    }, 800);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {

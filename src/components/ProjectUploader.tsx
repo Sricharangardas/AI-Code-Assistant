@@ -2,7 +2,8 @@
 
 import React, { useState, useRef } from 'react';
 import { useApp } from '@/context/AppContext';
-import { processProjectFiles, processZipFile, parseGitUrl } from '@/lib/projectParser';
+import api from '@/lib/api';
+import { parseGitUrl, processProjectFiles, processZipFile } from '@/lib/projectParser';
 import {
   UploadCloud,
   GitBranch,
@@ -50,11 +51,21 @@ export const ProjectUploader: React.FC = () => {
       setStatus({ type: 'error', msg: '❌ Please upload a valid .zip file.' });
       return;
     }
-    setStatus({ type: 'loading', msg: `📦 Extracting "${file.name}"...` });
+    setStatus({ type: 'loading', msg: `📦 Extracting & indexing "${file.name}"...` });
     try {
+      // 1. Parse ZIP directly in browser to get complete project structure & files
       const project = await processZipFile(file);
+
+      // 2. Also send ZIP to FastAPI backend for ChromaDB vector storage (async/optional)
+      const form = new FormData();
+      form.append('zip_file', file);
+      form.append('project_name', project.name);
+      api.postIngest(form).catch((err) => {
+        console.warn('Backend vector ingest notice:', err.message);
+      });
+
       handleSuccess(project);
-    } catch (err) {
+    } catch (err: any) {
       handleError(err);
     }
   };
@@ -65,9 +76,10 @@ export const ProjectUploader: React.FC = () => {
     const name = projectName || (files[0] as any).webkitRelativePath?.split('/')[0] || 'Uploaded Project';
     setStatus({ type: 'loading', msg: `🔍 Parsing ${files.length} files from "${name}"...` });
     try {
+      // Parse uploaded folder / files into full project tree, stats, and code files
       const project = await processProjectFiles(Array.from(files), name);
       handleSuccess(project);
-    } catch (err) {
+    } catch (err: any) {
       handleError(err);
     }
   };

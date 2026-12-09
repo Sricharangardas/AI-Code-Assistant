@@ -77,7 +77,7 @@ export const SemanticSearch: React.FC = () => {
             ))
           ) : query.trim() ? (
             <p className="text-xs text-slate-400 text-center py-6">
-              No matching semantic vector chunks found for "{query}".
+              No matching semantic vector chunks found for &quot;{query}&quot;.
             </p>
           ) : (
             <div className="text-xs text-slate-400 text-center py-6 space-y-1">

@@ -2,6 +2,11 @@ from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Optional
+import os
+
+# Load .env from the project root (one level up from backend/)
+from dotenv import load_dotenv
+load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), '..', '..', '.env'))
 
 app = FastAPI(
     title="AI Code Assistant RAG Core API",
@@ -33,3 +38,7 @@ def health_check():
 # Import the new API router
 from .routes import router as api_router
 app.include_router(api_router)
+
+# Import auth routes (login/register)
+from .auth_routes import router as auth_router
+app.include_router(auth_router)

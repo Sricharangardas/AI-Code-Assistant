@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import { FileTreeNode, CodeFile } from '@/lib/types';
+import api from '@/lib/api';
 import {
   Folder,
   FolderOpen,
@@ -11,6 +12,9 @@ import {
   ChevronDown,
   RotateCcw,
   Sparkles,
+  FlaskConical,
+  Loader2,
+  ClipboardCheck,
 } from 'lucide-react';
 
 // =========================================================
@@ -87,11 +91,89 @@ const TreeNode: React.FC<{
 // Right Sidebar — Live Project Inspector
 // =========================================================
 export const RightSidebar: React.FC = () => {
-  const { currentProject, selectedFile, setSelectedFile, setActiveTab, addChatMessage } = useApp();
+  const { currentProject, selectedFile, setSelectedFile, setActiveTab, addChatMessage, sendChatPrompt } = useApp();
+  const [testState, setTestState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
+  const [docState, setDocState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
+
+  const handleGenerateTests = async () => {
+    if (!selectedFile) {
+      setActiveTab('chat');
+      void sendChatPrompt('Generate unit tests for the selected file.');
+      return;
+    }
+    setTestState('loading');
+    try {
+      const result = await api.postGenerateTests({
+        file_path: selectedFile.path,
+        context_chunks: [{
+          content: selectedFile.content,
+          file_path: selectedFile.path,
+          start_line: 1,
+          end_line: selectedFile.lineCount,
+        }],
+      });
+      addChatMessage({
+        sender: 'assistant',
+        text: `Here are the generated unit tests for \`${selectedFile.name}\`:`,
+        codeBlock: { language: 'python', code: result.test_code },
+      });
+      setTestState('done');
+      setActiveTab('chat');
+    } catch (err: any) {
+      addChatMessage({
+        sender: 'assistant',
+        text: `❌ Failed to generate tests: ${err?.message || 'Unknown error'}`,
+      });
+      setTestState('error');
+      setActiveTab('chat');
+    } finally {
+      setTimeout(() => setTestState('idle'), 3000);
+    }
+  };
 
   const handleQuickPrompt = (prompt: string) => {
     setActiveTab('chat');
-    addChatMessage({ sender: 'user', text: prompt });
+    void sendChatPrompt(prompt);
+  };
+
+  const handleGenerateDocs = async () => {
+    if (!selectedFile) {
+      addChatMessage({ sender: 'user', text: `Generate documentation for the selected file.` });
+      setActiveTab('chat');
+      return;
+    }
+    setDocState('loading');
+    try {
+      // Build context chunks from the selected file
+      const contextChunks = [{
+        content: selectedFile.content.slice(0, 4000),
+        file_path: selectedFile.path,
+        start_line: 1,
+        end_line: Math.min(selectedFile.lineCount, 120),
+      }];
+
+      const result = await api.postGenerateDocs({
+        file_path: selectedFile.path,
+        project_id: currentProject.id,
+        context_chunks: contextChunks,
+      });
+      addChatMessage({
+        sender: 'assistant',
+        text: result.markdown,
+        citations: result.citations,
+      });
+      setDocState('done');
+      setActiveTab('chat');
+    } catch (err: any) {
+      addChatMessage({
+        sender: 'assistant',
+        text: `❌ Failed to generate documentation: ${err?.message || 'Unknown error'}`,
+      });
+      setDocState('error');
+      setActiveTab('chat');
+    } finally {
+      setTimeout(() => setDocState('idle'), 3000);
+    }
   };
 
   const totalLines = currentProject.stats.totalLines;
@@ -207,10 +289,34 @@ export const RightSidebar: React.FC = () => {
           </span>
           <div className="space-y-2 text-xs">
             {[
-              { label: 'Explain Code', shortcut: 'Ctrl E', prompt: 'Explain the main code structure of this project.' },
-              { label: 'Find Bugs', shortcut: 'Ctrl B', prompt: 'Find bugs and security vulnerabilities in this project.' },
-              { label: 'Generate Code', shortcut: 'Ctrl G', prompt: 'Generate a new REST API endpoint for this project.' },
-              { label: 'Generate Docs', shortcut: 'Ctrl D', prompt: 'Generate full README documentation for this project.' },
+              {
+                label: 'Explain Code',
+                shortcut: 'Ctrl E',
+                prompt: selectedFile
+                  ? `Explain the entire code in ${selectedFile.name} step by step with clear explanations and a complete working example.`
+                  : 'Explain the main code structure of this project with examples.'
+              },
+              {
+                label: 'Find Bugs',
+                shortcut: 'Ctrl B',
+                prompt: selectedFile
+                  ? `Find all bugs, errors, and vulnerabilities in ${selectedFile.name}. Show the exact line number for each bug, explain why it fails, and provide the suggested code fix.`
+                  : 'Find bugs and security vulnerabilities across this project with line numbers and fixes.'
+              },
+              {
+                label: 'Generate Code',
+                shortcut: 'Ctrl G',
+                prompt: selectedFile
+                  ? `Generate a new helper function or extension for ${selectedFile.name} with full implementation and comments.`
+                  : 'Generate a new REST API endpoint or helper module for this project.'
+              },
+              {
+                label: 'Generate Docs',
+                shortcut: 'Ctrl D',
+                prompt: selectedFile
+                  ? `Generate comprehensive documentation for ${selectedFile.name} with clear-cut paragraphs for each function and method explaining what happens, parameters, and return types.`
+                  : 'Generate full documentation with clear-cut paragraphs for each module in this project.'
+              },
             ].map((cmd) => (
               <button
                 key={cmd.label}
@@ -224,6 +330,76 @@ export const RightSidebar: React.FC = () => {
               </button>
             ))}
           </div>
+        </div>
+
+        {/* ── Generate Docs ── */}
+        <div className="p-3.5 rounded-2xl bg-[#121723] border border-[#1E2536] space-y-2">
+          <span className="text-xs font-bold text-slate-100 flex items-center gap-1.5">
+            📄 Generate Docs
+          </span>
+          <p className="text-[10px] text-slate-500">
+            {selectedFile
+              ? `Generate documentation for: ${selectedFile.name}`
+              : 'Select a file from the tree to generate docs for it.'}
+          </p>
+          <button
+            onClick={handleGenerateDocs}
+            disabled={docState === 'loading'}
+            className={`w-full py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition border ${
+              docState === 'loading'
+                ? 'bg-purple-500/10 border-purple-500/30 text-purple-400 cursor-not-allowed'
+                : docState === 'done'
+                ? 'bg-purple-500/20 border-purple-500/40 text-purple-300'
+                : docState === 'error'
+                ? 'bg-red-500/20 border-red-500/40 text-red-300'
+                : 'bg-purple-600 hover:bg-purple-500 border-purple-700 text-white shadow-md'
+            }`}
+          >
+            {docState === 'loading' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            {docState === 'done' && <ClipboardCheck className="w-3.5 h-3.5" />}
+            {docState === 'loading'
+              ? 'Generating…'
+              : docState === 'done'
+              ? 'Docs Ready — See Chat'
+              : docState === 'error'
+              ? 'Failed — Retry'
+              : '📝 Generate Docs'}
+          </button>
+        </div>
+
+        {/* ── Generate Tests ── */}
+        <div className="p-3.5 rounded-2xl bg-[#121723] border border-[#1E2536] space-y-2">
+          <span className="text-xs font-bold text-slate-100 flex items-center gap-1.5">
+            <FlaskConical className="w-3.5 h-3.5 text-emerald-400" /> Generate Tests
+          </span>
+          <p className="text-[10px] text-slate-500">
+            {selectedFile
+              ? `Generate pytest stubs for: ${selectedFile.name}`
+              : 'Select a file from the tree to generate tests for it.'}
+          </p>
+          <button
+            onClick={handleGenerateTests}
+            disabled={testState === 'loading'}
+            className={`w-full py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition border ${
+              testState === 'loading'
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 cursor-not-allowed'
+                : testState === 'done'
+                ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                : testState === 'error'
+                ? 'bg-red-500/20 border-red-500/40 text-red-300'
+                : 'bg-emerald-600 hover:bg-emerald-500 border-emerald-700 text-white shadow-md'
+            }`}
+          >
+            {testState === 'loading' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            {testState === 'done' && <ClipboardCheck className="w-3.5 h-3.5" />}
+            {testState === 'loading'
+              ? 'Generating…'
+              : testState === 'done'
+              ? 'Tests Ready — See Chat'
+              : testState === 'error'
+              ? 'Failed — Retry'
+              : '⚗️ Generate Tests'}
+          </button>
         </div>
 
       </div>

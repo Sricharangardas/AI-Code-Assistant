@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { 
   ThemeMode, 
   ActiveTab, 
@@ -10,6 +10,7 @@ import {
   AuthUser 
 } from '@/lib/types';
 import { MOCK_PROJECT } from '@/lib/mockData';
+import api from '@/lib/api';
 
 interface AppContextType {
   theme: ThemeMode;
@@ -21,6 +22,9 @@ interface AppContextType {
   selectedFile: CodeFile | null;
   setSelectedFile: (file: CodeFile | null) => void;
   chatMessages: ChatMessage[];
+  isGenerating: boolean;
+  sendChatPrompt: (prompt: string) => Promise<void>;
+  generateTestsForSelectedFile: () => Promise<void>;
   addChatMessage: (msg: Omit<ChatMessage, 'id' | 'timestamp'>) => void;
   clearChat: () => void;
   user: AuthUser | null;
@@ -44,6 +48,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [selectedFile, setSelectedFile] = useState<CodeFile | null>(MOCK_PROJECT.files[0]);
   const [activeLineHighlight, setActiveLineHighlight] = useState<{ filePath: string; line: number } | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [isGenerating, setIsGenerating] = useState(false);
   const [user, setUser] = useState<AuthUser | null>({
     id: 'u1',
     name: 'Sri Charan',
@@ -53,29 +58,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
-
-  // Keyboard shortcut: Ctrl/Cmd+K → open semantic search
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        setIsSearchModalOpen((prev) => !prev);
-      }
-      // Quick action shortcuts
-      if ((e.ctrlKey || e.metaKey) && e.key === 'e') {
-        e.preventDefault();
-        addChatMessage({ sender: 'user', text: 'Explain the main code structure of this project.' });
-        setActiveTab('chat');
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key === 'b') {
-        e.preventDefault();
-        addChatMessage({ sender: 'user', text: 'Find bugs and security vulnerabilities in this project.' });
-        setActiveTab('chat');
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
 
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
@@ -87,14 +69,120 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const addChatMessage = (msg: Omit<ChatMessage, 'id' | 'timestamp'>) => {
+  const addChatMessage = useCallback((msg: Omit<ChatMessage, 'id' | 'timestamp'>) => {
     const newMsg: ChatMessage = {
       ...msg,
       id: 'msg_' + Date.now() + Math.random(),
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
     setChatMessages((prev) => [...prev, newMsg]);
-  };
+  }, []);
+
+  const sendChatPrompt = useCallback(async (prompt: string) => {
+    const trimmedPrompt = prompt.trim();
+    if (!trimmedPrompt || isGenerating) return;
+
+    addChatMessage({ sender: 'user', text: trimmedPrompt });
+    setIsGenerating(true);
+    const contextChunks = (currentProject.chunks || []).slice(0, 10).map((chunk) => ({
+      content: chunk.content,
+      file_path: chunk.filePath,
+      start_line: chunk.startLine,
+      end_line: chunk.endLine,
+    }));
+    if (selectedFile) {
+      const others = contextChunks.filter((chunk) => chunk.file_path !== selectedFile.path);
+      others.unshift({
+        content: selectedFile.content.slice(0, 10000),
+        file_path: selectedFile.path,
+        start_line: 1,
+        end_line: selectedFile.lineCount,
+      });
+      contextChunks.splice(0, contextChunks.length, ...others);
+    }
+
+    try {
+      const response = await api.postChat({
+        prompt: trimmedPrompt,
+        project_id: currentProject.id,
+        top_k: 5,
+        context_chunks: contextChunks,
+      });
+      addChatMessage({ sender: 'assistant', text: response.answer, citations: response.citations });
+    } catch (error: any) {
+      try {
+        const { retrieveRelevantChunks, generateRAGAnswer } = await import('@/lib/ragEngine');
+        const relevant = retrieveRelevantChunks(trimmedPrompt, currentProject.chunks || [], 4);
+        const fallback = generateRAGAnswer(trimmedPrompt, relevant, currentProject.files || []);
+        addChatMessage({
+          sender: 'assistant',
+          text: `⚠️ AI backend unavailable; showing an offline response.\n\n${fallback.text}`,
+          citations: fallback.citations,
+          codeBlock: fallback.codeBlock,
+        });
+      } catch {
+        addChatMessage({
+          sender: 'assistant',
+          text: `⚠️ Could not complete request: ${error?.message || 'Server unreachable'}. Make sure the FastAPI backend is running on port 8000.`,
+        });
+      }
+    } finally {
+      setIsGenerating(false);
+    }
+  }, [addChatMessage, currentProject, isGenerating, selectedFile]);
+
+  const generateTestsForSelectedFile = useCallback(async () => {
+    if (isGenerating) return;
+    if (!selectedFile) {
+      addChatMessage({ sender: 'assistant', text: 'Select a file before generating tests.' });
+      return;
+    }
+    setIsGenerating(true);
+    addChatMessage({ sender: 'user', text: `Generate pytest tests for ${selectedFile.name}.` });
+    try {
+      const result = await api.postGenerateTests({
+        file_path: selectedFile.path,
+        context_chunks: [{
+          content: selectedFile.content,
+          file_path: selectedFile.path,
+          start_line: 1,
+          end_line: selectedFile.lineCount,
+        }],
+      });
+      addChatMessage({
+        sender: 'assistant',
+        text: `Generated pytest tests for \`${selectedFile.name}\`. Review the imports and assumptions before running them.`,
+        codeBlock: { language: 'python', code: result.test_code, filePath: `test_${selectedFile.name}` },
+      });
+    } catch (error: any) {
+      addChatMessage({ sender: 'assistant', text: `Test generation failed: ${error?.message || 'Unknown error'}` });
+    } finally {
+      setIsGenerating(false);
+    }
+  }, [addChatMessage, isGenerating, selectedFile]);
+
+  // Keyboard shortcuts use the same request path as the visible chat actions.
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        setIsSearchModalOpen((prev) => !prev);
+      }
+      const shortcuts: Record<string, string> = {
+        e: 'Explain the main code structure of this project.',
+        b: 'Find bugs and security vulnerabilities in this project.',
+        d: 'Generate full documentation and docstrings for the selected file.',
+      };
+      const prompt = shortcuts[e.key.toLowerCase()];
+      if ((e.ctrlKey || e.metaKey) && prompt) {
+        e.preventDefault();
+        setActiveTab('chat');
+        void sendChatPrompt(prompt);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [sendChatPrompt]);
 
   const clearChat = () => setChatMessages([]);
 
@@ -119,6 +207,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         selectedFile,
         setSelectedFile,
         chatMessages,
+        isGenerating,
+        sendChatPrompt,
+        generateTestsForSelectedFile,
         addChatMessage,
         clearChat,
         user,

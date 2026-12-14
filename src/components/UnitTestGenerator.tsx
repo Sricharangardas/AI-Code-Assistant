@@ -118,7 +118,7 @@ describe('useAuth Hook Unit Tests', () => {
           className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
             testFramework === 'pytest'
               ? 'bg-blue-600 text-white shadow-sm'
-              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
+              : 'text-[#64748B] dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
           }`}
         >
           PyTest (Python)
@@ -128,7 +128,7 @@ describe('useAuth Hook Unit Tests', () => {
           className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
             testFramework === 'jest'
               ? 'bg-blue-600 text-white shadow-sm'
-              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
+              : 'text-[#64748B] dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
           }`}
         >
           Jest / Vitest (React)

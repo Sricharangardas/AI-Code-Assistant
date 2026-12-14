@@ -34,13 +34,13 @@ const TreeNode: React.FC<{
       <div>
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-1.5 py-1 text-slate-300 w-full text-left hover:text-white transition"
+          className="flex items-center gap-1.5 py-1 text-[#475569] w-full text-left hover:text-[#1E293B] transition"
           style={{ paddingLeft: `${depth * 12}px` }}
         >
           {isOpen ? (
-            <ChevronDown className="w-3 h-3 text-slate-500 flex-shrink-0" />
+            <ChevronDown className="w-3 h-3 text-[#64748B] flex-shrink-0" />
           ) : (
-            <ChevronRight className="w-3 h-3 text-slate-500 flex-shrink-0" />
+            <ChevronRight className="w-3 h-3 text-[#64748B] flex-shrink-0" />
           )}
           {isOpen ? (
             <FolderOpen className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
@@ -76,8 +76,8 @@ const TreeNode: React.FC<{
       onClick={() => targetFile && onSelectFile(targetFile)}
       className={`flex items-center gap-1.5 py-1 w-full text-left transition rounded ${
         isSelected
-          ? 'bg-indigo-600/30 text-indigo-300 font-semibold'
-          : 'text-slate-400 hover:text-white'
+          ? 'bg-indigo-600/30 text-indigo-700 font-semibold'
+          : 'text-[#64748B] hover:text-[#1E293B]'
       }`}
       style={{ paddingLeft: `${depth * 12 + 16}px` }}
     >
@@ -181,16 +181,16 @@ export const RightSidebar: React.FC = () => {
   const topLanguage = Object.entries(currentProject.stats.languages)[0];
 
   return (
-    <aside className="w-72 border-l border-[#1E2536] bg-[#0A0D14] flex flex-col select-none h-[calc(100vh-3.5rem)] text-slate-300 overflow-y-auto">
+    <aside className="w-[340px] shrink-0 border border-[#E2E8F0] bg-white rounded-[24px] flex flex-col select-none h-full min-h-0 text-[#475569] overflow-y-auto shadow-[0_8px_30px_rgba(25,45,75,0.05)]">
       <div className="p-3 space-y-4">
 
         {/* ── Project Overview Card ── */}
-        <div className="p-3.5 rounded-2xl bg-[#121723] border border-[#1E2536] space-y-3">
-          <span className="text-xs font-bold text-slate-100 block">Project Overview</span>
+        <div className="p-3.5 rounded-2xl bg-[#F8FAFD] border border-[#E2E8F0] space-y-3">
+          <span className="text-xs font-bold text-[#1E293B] block">Project Overview</span>
 
           {/* Project Name + Language Badge */}
-          <div className="flex items-center justify-between bg-[#1A2130] p-2 rounded-xl border border-[#252E42]">
-            <span className="text-xs font-medium text-slate-200 truncate max-w-[150px]">
+          <div className="flex items-center justify-between bg-[#F1F5F9] p-2 rounded-xl border border-[#DCE4EF]">
+            <span className="text-xs font-medium text-[#334155] truncate max-w-[150px]">
               {currentProject.name}
             </span>
             {topLanguage && (
@@ -202,31 +202,31 @@ export const RightSidebar: React.FC = () => {
 
           {/* Stats Grid */}
           <div className="space-y-2 text-xs">
-            <div className="flex justify-between text-slate-400">
+            <div className="flex justify-between text-[#64748B]">
               <span>Language</span>
-              <span className="font-semibold text-slate-200 capitalize">{topLanguage?.[0] || 'Mixed'}</span>
+              <span className="font-semibold text-[#334155] capitalize">{topLanguage?.[0] || 'Mixed'}</span>
             </div>
-            <div className="flex justify-between text-slate-400">
+            <div className="flex justify-between text-[#64748B]">
               <span>Framework</span>
-              <span className="font-semibold text-slate-200 truncate max-w-[120px] text-right">
+              <span className="font-semibold text-[#334155] truncate max-w-[120px] text-right">
                 {currentProject.stats.frameworks[0] || 'Custom'}
               </span>
             </div>
-            <div className="flex justify-between text-slate-400">
+            <div className="flex justify-between text-[#64748B]">
               <span>Files</span>
-              <span className="font-semibold text-slate-200">{currentProject.stats.totalFiles.toLocaleString()}</span>
+              <span className="font-semibold text-[#334155]">{currentProject.stats.totalFiles.toLocaleString()}</span>
             </div>
-            <div className="flex justify-between text-slate-400">
+            <div className="flex justify-between text-[#64748B]">
               <span>Lines of Code</span>
-              <span className="font-semibold text-slate-200">{totalLines.toLocaleString()}</span>
+              <span className="font-semibold text-[#334155]">{totalLines.toLocaleString()}</span>
             </div>
-            <div className="flex justify-between text-slate-400">
+            <div className="flex justify-between text-[#64748B]">
               <span>RAG Chunks</span>
               <span className="font-semibold text-emerald-400">{currentProject.stats.totalChunks}</span>
             </div>
-            <div className="flex justify-between text-slate-400">
+            <div className="flex justify-between text-[#64748B]">
               <span>Last Indexed</span>
-              <span className="font-semibold text-slate-200">
+              <span className="font-semibold text-[#334155]">
                 {new Date(currentProject.uploadDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
               </span>
             </div>
@@ -234,13 +234,13 @@ export const RightSidebar: React.FC = () => {
 
           {/* Health Score Bar */}
           <div className="space-y-1">
-            <div className="flex justify-between text-[10px] text-slate-400">
+            <div className="flex justify-between text-[10px] text-[#64748B]">
               <span>Health Score</span>
               <span className={`font-bold ${healthScore >= 80 ? 'text-emerald-400' : healthScore >= 60 ? 'text-amber-400' : 'text-red-400'}`}>
                 {healthScore}/100
               </span>
             </div>
-            <div className="w-full bg-[#1A2130] h-1.5 rounded-full overflow-hidden">
+            <div className="w-full bg-[#F1F5F9] h-1.5 rounded-full overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all ${
                   healthScore >= 80 ? 'bg-emerald-500' : healthScore >= 60 ? 'bg-amber-500' : 'bg-red-500'
@@ -253,7 +253,7 @@ export const RightSidebar: React.FC = () => {
           {/* Re-index Button */}
           <button
             onClick={() => handleQuickPrompt('Explain the full project architecture and structure.')}
-            className="w-full py-2 rounded-xl bg-[#1A2130] hover:bg-[#222A3E] text-slate-200 text-xs font-medium border border-[#252E42] transition flex items-center justify-center gap-2"
+            className="w-full py-2 rounded-xl bg-[#F1F5F9] hover:bg-[#E8EEF8] text-[#334155] text-xs font-medium border border-[#DCE4EF] transition flex items-center justify-center gap-2"
           >
             <RotateCcw className="w-3.5 h-3.5 text-indigo-400" />
             <span>Re-index Project</span>
@@ -262,8 +262,8 @@ export const RightSidebar: React.FC = () => {
 
         {/* ── Project Structure Tree ── */}
         <div className="space-y-2">
-          <span className="text-xs font-bold text-slate-100 block">Project Structure</span>
-          <div className="text-xs bg-[#121723] rounded-xl border border-[#1E2536] p-2 overflow-y-auto max-h-64">
+          <span className="text-xs font-bold text-[#1E293B] block">Project Structure</span>
+          <div className="text-xs bg-[#F8FAFD] rounded-xl border border-[#E2E8F0] p-2 overflow-y-auto max-h-64">
             {currentProject.tree.length > 0 ? (
               currentProject.tree.map((node) => (
                 <TreeNode
@@ -275,7 +275,7 @@ export const RightSidebar: React.FC = () => {
                 />
               ))
             ) : (
-              <p className="text-slate-500 text-[11px] text-center py-4">
+              <p className="text-[#64748B] text-[11px] text-center py-4">
                 Upload a project to see the file tree
               </p>
             )}
@@ -283,8 +283,8 @@ export const RightSidebar: React.FC = () => {
         </div>
 
         {/* ── Top Commands ── */}
-        <div className="p-3.5 rounded-2xl bg-[#121723] border border-[#1E2536] space-y-2">
-          <span className="text-xs font-bold text-slate-100 block flex items-center gap-1.5">
+        <div className="p-3.5 rounded-2xl bg-[#F8FAFD] border border-[#E2E8F0] space-y-2">
+          <span className="text-xs font-bold text-[#1E293B] block flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-indigo-400" /> Top Commands
           </span>
           <div className="space-y-2 text-xs">
@@ -321,10 +321,10 @@ export const RightSidebar: React.FC = () => {
               <button
                 key={cmd.label}
                 onClick={() => handleQuickPrompt(cmd.prompt)}
-                className="flex justify-between items-center w-full text-slate-400 hover:text-slate-200 transition group"
+                className="flex justify-between items-center w-full text-[#64748B] hover:text-[#334155] transition group"
               >
-                <span className="group-hover:text-indigo-300">{cmd.label}</span>
-                <kbd className="px-1.5 py-0.5 rounded text-[10px] bg-[#1A2130] text-slate-300 border border-[#252E42] font-mono">
+                <span className="group-hover:text-indigo-700">{cmd.label}</span>
+                <kbd className="px-1.5 py-0.5 rounded text-[10px] bg-[#F1F5F9] text-[#475569] border border-[#DCE4EF] font-mono">
                   {cmd.shortcut}
                 </kbd>
               </button>
@@ -333,11 +333,11 @@ export const RightSidebar: React.FC = () => {
         </div>
 
         {/* ── Generate Docs ── */}
-        <div className="p-3.5 rounded-2xl bg-[#121723] border border-[#1E2536] space-y-2">
-          <span className="text-xs font-bold text-slate-100 flex items-center gap-1.5">
+        <div className="p-3.5 rounded-2xl bg-[#F8FAFD] border border-[#E2E8F0] space-y-2">
+          <span className="text-xs font-bold text-[#1E293B] flex items-center gap-1.5">
             📄 Generate Docs
           </span>
-          <p className="text-[10px] text-slate-500">
+          <p className="text-[10px] text-[#64748B]">
             {selectedFile
               ? `Generate documentation for: ${selectedFile.name}`
               : 'Select a file from the tree to generate docs for it.'}
@@ -368,11 +368,11 @@ export const RightSidebar: React.FC = () => {
         </div>
 
         {/* ── Generate Tests ── */}
-        <div className="p-3.5 rounded-2xl bg-[#121723] border border-[#1E2536] space-y-2">
-          <span className="text-xs font-bold text-slate-100 flex items-center gap-1.5">
+        <div className="p-3.5 rounded-2xl bg-[#F8FAFD] border border-[#E2E8F0] space-y-2">
+          <span className="text-xs font-bold text-[#1E293B] flex items-center gap-1.5">
             <FlaskConical className="w-3.5 h-3.5 text-emerald-400" /> Generate Tests
           </span>
-          <p className="text-[10px] text-slate-500">
+          <p className="text-[10px] text-[#64748B]">
             {selectedFile
               ? `Generate pytest stubs for: ${selectedFile.name}`
               : 'Select a file from the tree to generate tests for it.'}

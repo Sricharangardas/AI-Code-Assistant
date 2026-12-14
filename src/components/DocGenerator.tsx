@@ -178,9 +178,9 @@ uvicorn backend.app.main:app --reload
   };
 
   return (
-    <div className="flex flex-col h-full bg-white/40 dark:bg-slate-900/40 p-6 space-y-4">
+    <div className="flex flex-col h-full min-w-0 bg-white/40 dark:bg-slate-900/40 p-3 md:p-6 space-y-4 overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <BookOpen className="w-5 h-5 text-purple-500" />
           <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
@@ -188,29 +188,29 @@ uvicorn backend.app.main:app --reload
           </h2>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-2 w-full lg:w-auto lg:flex-row">
           <button
             onClick={handleGenerateAIDocs}
             disabled={isGenerating}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-medium transition shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full lg:w-auto min-w-0 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-medium transition shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isGenerating ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : (
               <Wand2 className="w-3.5 h-3.5" />
             )}
-            <span>{isGenerating ? 'Generating…' : `Generate AI Docs${selectedFile ? ` for ${selectedFile.name}` : ''}`}</span>
+            <span className="truncate">{isGenerating ? 'Generating…' : `Generate AI Docs${selectedFile ? ` for ${selectedFile.name}` : ''}`}</span>
           </button>
           <button
             onClick={handleCopy}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs text-slate-700 dark:text-slate-200 font-medium transition"
+            className="w-full lg:w-auto flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs text-slate-700 dark:text-slate-200 font-medium transition"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copied ? 'Copied' : 'Copy Markdown'}</span>
           </button>
           <button
             onClick={handleDownload}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-white text-xs font-medium transition shadow-md bg-indigo-600 hover:bg-indigo-500"
+            className="w-full lg:w-auto flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium transition shadow-md"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Download .md</span>
@@ -226,13 +226,13 @@ uvicorn backend.app.main:app --reload
       )}
 
       {/* Doc Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2 overflow-x-auto whitespace-nowrap">
         <button
           onClick={() => setActiveDocType('readme')}
           className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
             activeDocType === 'readme'
               ? 'bg-purple-600 text-white shadow-sm'
-              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
+              : 'text-[#64748B] dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
           }`}
         >
           Project README.md
@@ -242,7 +242,7 @@ uvicorn backend.app.main:app --reload
           className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
             activeDocType === 'api'
               ? 'bg-purple-600 text-white shadow-sm'
-              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
+              : 'text-[#64748B] dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
           }`}
         >
           API Specification
@@ -252,7 +252,7 @@ uvicorn backend.app.main:app --reload
           className={`px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${
             activeDocType === 'ai-generated'
               ? 'bg-purple-600 text-white shadow-sm'
-              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
+              : 'text-[#64748B] dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
           }`}
         >
           <Sparkles className="w-3 h-3" />
@@ -263,13 +263,13 @@ uvicorn backend.app.main:app --reload
       {/* Citations for AI Generated Docs */}
       {activeDocType === 'ai-generated' && aiCitations.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
-          <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+          <span className="text-[10px] font-semibold text-[#64748B] uppercase tracking-wider">
             ALL USED SOURCES:
           </span>
           {aiCitations.map((cite, i) => (
             <span
               key={i}
-              className="text-[10px] px-2 py-1 rounded bg-[#1A2130] text-indigo-300 font-mono border border-[#252E42] flex items-center gap-1"
+              className="text-[10px] px-2 py-1 rounded bg-[#F1F5F9] text-indigo-700 font-mono border border-[#DCE4EF] flex items-center gap-1"
             >
               <FileText className="w-3 h-3 text-indigo-400" />
               {cite.filePath?.split('/').pop() || 'unknown'} :{cite.startLine}

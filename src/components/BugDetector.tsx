@@ -58,10 +58,10 @@ export const BugDetector: React.FC = () => {
   };
 
   return (
-    <div className="flex h-full bg-white/40 dark:bg-slate-900/40">
+    <div className="flex flex-col md:flex-row h-full min-w-0 bg-white/40 dark:bg-slate-900/40">
       {/* Left List of Bugs */}
-      <div className="w-80 border-r border-slate-200 dark:border-slate-800 flex flex-col">
-        <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+      <div className="w-full md:w-80 max-h-48 md:max-h-none shrink-0 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 flex flex-col">
+        <div className="p-3 md:p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ShieldAlert className="w-4 h-4 text-red-500" />
             <h3 className="text-xs font-semibold text-slate-800 dark:text-slate-200">
@@ -90,7 +90,7 @@ export const BugDetector: React.FC = () => {
               >
                 <div className="flex items-center justify-between">
                   {getSeverityBadge(bug.severity)}
-                  <span className="text-[10px] font-mono text-slate-400">
+                  <span className="text-[10px] font-mono text-[#64748B]">
                     L{bug.line}
                   </span>
                 </div>
@@ -116,12 +116,12 @@ export const BugDetector: React.FC = () => {
       </div>
 
       {/* Right Bug Detail & Fix Inspector */}
-      <div className="flex-1 flex flex-col overflow-y-auto p-6 space-y-6">
+      <div className="flex-1 min-w-0 flex flex-col overflow-y-auto p-4 md:p-6 space-y-4 md:space-y-6">
         {selectedBug && (
           <>
             {/* Header Card */}
             <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex flex-col lg:flex-row items-start justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     {getSeverityBadge(selectedBug.severity)}
@@ -134,17 +134,17 @@ export const BugDetector: React.FC = () => {
                   </h2>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
                   <button
                     onClick={() => jumpToCitation(selectedBug.filePath, selectedBug.line)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium transition"
+                    className="flex-1 lg:flex-none justify-center flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium transition"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>View in Code</span>
                   </button>
                   <button
                     onClick={() => handleAskAIAboutBug(selectedBug)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-medium transition shadow-md"
+                    className="flex-1 lg:flex-none justify-center flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-medium transition shadow-md"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>Ask AI Assistant</span>
@@ -156,15 +156,15 @@ export const BugDetector: React.FC = () => {
                 {selectedBug.description}
               </p>
 
-              <div className="flex items-center gap-4 text-xs font-mono text-slate-500 border-t border-slate-100 dark:border-slate-800/80 pt-3">
+              <div className="flex items-center gap-4 text-xs font-mono text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800/80 pt-3">
                 <span>File: <strong className="text-purple-400">{selectedBug.filePath}</strong></span>
-                <span>Line: <strong className="text-slate-300">{selectedBug.line}</strong></span>
+                <span>Line: <strong className="text-slate-700 dark:text-slate-200">{selectedBug.line}</strong></span>
               </div>
             </div>
 
             {/* AI Suggested Fix Code Diff */}
             <div className="p-6 rounded-2xl bg-slate-950 border border-slate-800 space-y-4 shadow-lg text-xs font-mono">
-              <div className="flex items-center justify-between text-slate-300">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-slate-300">
                 <span className="font-semibold text-xs text-emerald-400 flex items-center gap-2">
                   <Wrench className="w-4 h-4" /> AI Recommended Refactor & Fix
                 </span>
@@ -175,7 +175,7 @@ export const BugDetector: React.FC = () => {
                 ) : (
                   <button
                     onClick={() => handleApplyFix(selectedBug.id)}
-                    className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-sans text-xs font-semibold shadow-md transition"
+                    className="w-full sm:w-auto justify-center flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-sans text-xs font-semibold shadow-md transition"
                   >
                     <Wrench className="w-3.5 h-3.5" />
                     <span>Apply Automated Fix</span>

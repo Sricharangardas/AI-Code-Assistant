@@ -29,18 +29,18 @@ export const CodeReview: React.FC = () => {
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-6 overflow-y-auto h-full">
       {/* Overview Hero Score Banner */}
-      <div className="p-6 rounded-2xl bg-gradient-to-r from-purple-900/40 via-blue-900/40 to-slate-900/40 border border-purple-500/30 flex flex-col md:flex-row items-center justify-between gap-6 shadow-mac-card">
+      <div className="p-6 rounded-2xl bg-gradient-to-r from-purple-50 via-blue-50 to-slate-50 dark:from-purple-950/40 dark:via-blue-950/40 dark:to-slate-900/40 border border-purple-200 dark:border-purple-500/30 flex flex-col md:flex-row items-center justify-between gap-6 shadow-mac-card">
         <div className="space-y-2 text-center md:text-left">
           <div className="flex items-center gap-2 justify-center md:justify-start">
             <Award className="w-5 h-5 text-amber-400" />
-            <span className="text-xs font-bold uppercase tracking-wider text-purple-400">
+            <span className="text-xs font-bold uppercase tracking-wider text-purple-700 dark:text-purple-300">
               AI Code Review Audit Report
             </span>
           </div>
-          <h2 className="text-2xl font-extrabold text-white">
+          <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">
             {currentProject.name} Review Analysis
           </h2>
-          <p className="text-xs text-slate-300 max-w-xl leading-relaxed">
+          <p className="text-xs text-slate-600 dark:text-slate-300 max-w-xl leading-relaxed">
             {MOCK_CODE_REVIEW.summary}
           </p>
         </div>
@@ -97,7 +97,7 @@ export const CodeReview: React.FC = () => {
               ></div>
             </div>
 
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-slate-600 dark:text-slate-400">
               {metric.details}
             </p>
           </div>

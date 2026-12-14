@@ -20,13 +20,13 @@ export const MacHeader: React.FC = () => {
   } = useApp();
 
   return (
-    <header className="h-14 border-b border-[#1E2536] bg-[#0A0D14] flex items-center justify-between px-4 select-none text-slate-100">
+    <header className="h-14 shrink-0 border border-[#E2E8F0] bg-white rounded-2xl flex items-center justify-between px-5 select-none text-[#1E293B] shadow-[0_4px_18px_rgba(25,45,75,0.04)]">
       {/* Left: App Logo & Branding */}
       <div className="flex items-center gap-3">
         <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center shadow-md">
           <Sparkles className="w-4 h-4 text-white" />
         </div>
-        <span className="font-bold text-base tracking-tight text-white">
+        <span className="font-bold text-base tracking-tight text-[#1E293B]">
           AI Code Assistant
         </span>
       </div>
@@ -34,11 +34,11 @@ export const MacHeader: React.FC = () => {
       {/* Center: Search Bar */}
       <button
         onClick={() => setIsSearchModalOpen(true)}
-        className="hidden md:flex items-center gap-3 px-4 py-1.5 rounded-xl bg-[#121723] border border-[#1E2536] text-slate-400 hover:border-indigo-500/50 hover:text-slate-200 transition text-xs w-96 shadow-inner"
+        className="hidden md:flex items-center gap-3 px-4 py-2 rounded-xl bg-[#F8FAFD] border border-[#E2E8F0] text-[#64748B] hover:border-blue-300 hover:text-[#334155] transition text-xs w-96"
       >
-        <Search className="w-4 h-4 text-slate-400" />
+        <Search className="w-4 h-4 text-[#64748B]" />
         <span className="flex-1 text-left font-sans">Search in your project...</span>
-        <div className="flex items-center gap-1 font-mono text-[10px] bg-[#1A2130] text-slate-400 px-1.5 py-0.5 rounded border border-[#252E42]">
+        <div className="flex items-center gap-1 font-mono text-[10px] bg-white text-[#64748B] px-1.5 py-0.5 rounded border border-[#E2E8F0]">
           <span>Ctrl</span>
           <span>K</span>
         </div>
@@ -48,7 +48,7 @@ export const MacHeader: React.FC = () => {
       <div className="flex items-center gap-4">
         <button
           onClick={toggleTheme}
-          className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#121723] transition"
+          className="p-2 rounded-lg text-[#64748B] hover:text-blue-600 hover:bg-[#F1F5F9] transition"
           title="Toggle Theme"
         >
           {theme === 'dark' ? (
@@ -66,7 +66,7 @@ export const MacHeader: React.FC = () => {
           <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white text-xs font-bold shadow-sm">
             SC
           </div>
-          <span className="text-xs font-semibold text-slate-200">
+          <span className="text-xs font-semibold text-[#334155]">
             {user?.name || 'Sri Charan'}
           </span>
         </button>

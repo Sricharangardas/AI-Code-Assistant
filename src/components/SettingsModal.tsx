@@ -32,12 +32,12 @@ export const SettingsModal: React.FC = () => {
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 System & AI Settings
               </h3>
-              <p className="text-[10px] text-slate-400">RAG Vector Database & Model Configuration</p>
+              <p className="text-[10px] text-[#64748B]">RAG Vector Database & Model Configuration</p>
             </div>
           </div>
           <button
             onClick={() => setIsSettingsModalOpen(false)}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            className="p-1 rounded-lg text-[#64748B] hover:text-[#64748B] dark:hover:text-slate-200"
           >
             <X className="w-4 h-4" />
           </button>
@@ -63,7 +63,7 @@ export const SettingsModal: React.FC = () => {
               API Key (Optional for Local Mode)
             </label>
             <div className="relative flex items-center">
-              <Key className="w-4 h-4 text-slate-400 absolute left-3" />
+              <Key className="w-4 h-4 text-[#64748B] absolute left-3" />
               <input
                 type="password"
                 value={apiKey}
@@ -81,7 +81,7 @@ export const SettingsModal: React.FC = () => {
               </span>
               <span>ChromaDB Embedded</span>
             </div>
-            <p className="text-[10px] text-slate-500 dark:text-slate-400">
+            <p className="text-[10px] text-[#64748B] dark:text-slate-400">
               Local SentenceTransformers embedding model <code className="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono">all-MiniLM-L6-v2</code> active.
             </p>
           </div>

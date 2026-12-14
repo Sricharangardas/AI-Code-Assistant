@@ -20,17 +20,17 @@ export default function Home() {
   const { activeTab } = useApp();
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden bg-slate-100 dark:bg-[#0B0F19] text-slate-900 dark:text-slate-100">
+    <div className="flex flex-col h-screen overflow-hidden bg-[#F2F4F8] text-[#26334A] p-3 gap-3">
       {/* Top macOS HIG Control Header */}
       <MacHeader />
 
       {/* Main 3-Column SaaS Workspace */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 min-h-0 overflow-hidden gap-3">
         {/* Left Navigation & Chat History */}
         <LeftSidebar />
 
         {/* Center Main Workspace Canvas */}
-        <main className="flex-1 flex overflow-hidden bg-white/70 dark:bg-slate-950/60 backdrop-blur-md">
+        <main className="flex-1 min-w-0 flex overflow-hidden bg-white border border-[#E2E8F0] rounded-[24px] shadow-[0_8px_30px_rgba(25,45,75,0.05)]">
           {activeTab === 'chat' && <ChatWindow />}
           {activeTab === 'code' && <CodeViewer />}
           {activeTab === 'bugs' && <BugDetector />}
@@ -41,7 +41,9 @@ export default function Home() {
         </main>
 
         {/* Right Codebase Inspector & File Tree */}
-        <RightSidebar />
+        <div className="hidden xl:flex min-h-0">
+          <RightSidebar />
+        </div>
       </div>
 
       {/* Modals */}

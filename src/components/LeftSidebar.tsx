@@ -35,15 +35,16 @@ export const LeftSidebar: React.FC = () => {
   ];
 
   return (
-    <aside className="w-60 border-r border-[#1E2536] bg-[#0A0D14] flex flex-col justify-between select-none h-[calc(100vh-3.5rem)] text-slate-300 p-3 space-y-4">
+    <aside className="w-14 md:w-60 shrink-0 border border-[#E2E8F0] bg-white rounded-[24px] flex flex-col justify-between select-none h-full min-h-0 text-[#475569] p-1.5 md:p-4 space-y-4 shadow-[0_8px_30px_rgba(25,45,75,0.05)]">
       <div className="space-y-4 overflow-y-auto">
         {/* Top Primary Button: + New Chat */}
         <button
           onClick={clearChat}
-          className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold text-xs shadow-md transition"
+          aria-label="New Chat"
+          className="w-full flex items-center justify-center gap-2 py-2.5 px-2 md:px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold text-xs shadow-md transition"
         >
           <Plus className="w-4 h-4" />
-          <span>New Chat</span>
+          <span className="hidden md:inline">New Chat</span>
         </button>
 
         {/* Navigation List */}
@@ -54,22 +55,23 @@ export const LeftSidebar: React.FC = () => {
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition ${
+                title={item.label}
+                className={`w-full flex items-center justify-center md:justify-start gap-0 md:gap-3 px-2 md:px-3 py-2 rounded-xl text-xs font-medium transition ${
                   isActive
-                    ? 'bg-[#181E2E] text-indigo-400 font-semibold border-l-2 border-indigo-500'
-                    : 'text-slate-400 hover:bg-[#121723] hover:text-slate-200'
+                    ? 'bg-[#EAF1FF] text-blue-600 font-semibold'
+                    : 'text-[#64748B] hover:bg-[#F5F7FB] hover:text-[#334155]'
                 }`}
               >
                 {item.icon}
-                <span>{item.label}</span>
+                <span className="hidden md:inline">{item.label}</span>
               </button>
             );
           })}
         </nav>
 
         {/* Recent Chats Section */}
-        <div className="space-y-2 pt-3 border-t border-[#1E2536]">
-          <span className="text-[11px] font-semibold text-slate-500 px-2 block">
+        <div className="hidden md:block space-y-2 pt-3 border-t border-[#E2E8F0]">
+          <span className="text-[11px] font-semibold text-[#64748B] px-2 block">
             Recent Chats
           </span>
           <div className="space-y-1">
@@ -77,10 +79,10 @@ export const LeftSidebar: React.FC = () => {
               <button
                 key={idx}
                 onClick={() => setActiveTab('chat')}
-                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-slate-400 hover:bg-[#121723] hover:text-slate-200 transition group text-left"
+                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-[#64748B] hover:bg-[#F8FAFD] hover:text-[#334155] transition group text-left"
               >
                 <span className="truncate max-w-[120px]">{chat.title}</span>
-                <span className="text-[10px] text-slate-600 group-hover:text-slate-500">{chat.time}</span>
+                <span className="text-[10px] text-[#64748B] group-hover:text-[#64748B]">{chat.time}</span>
               </button>
             ))}
             <button
@@ -96,16 +98,16 @@ export const LeftSidebar: React.FC = () => {
       {/* Bottom Card: Upload Project */}
       <div
         onClick={() => setActiveTab('projects')}
-        className="p-3.5 rounded-2xl bg-[#121723] border border-[#1E2536] text-center space-y-1.5 cursor-pointer hover:border-indigo-500/50 transition"
+        className="hidden md:block p-3.5 rounded-2xl bg-[#F8FAFD] border border-[#E2E8F0] text-center space-y-1.5 cursor-pointer hover:border-blue-300 transition"
       >
         <div className="w-8 h-8 rounded-full bg-indigo-600/20 text-indigo-400 flex items-center justify-center mx-auto">
           <UploadCloud className="w-4 h-4" />
         </div>
-        <h4 className="text-xs font-semibold text-slate-100">Upload Project</h4>
+        <h4 className="text-xs font-semibold text-[#1E293B]">Upload Project</h4>
         <p className="text-[10px] text-indigo-400 font-medium">
           Drag & drop or <span className="underline">click to upload</span>
         </p>
-        <p className="text-[9px] text-slate-500 font-mono">
+        <p className="text-[9px] text-[#64748B] font-mono">
           Supports: ZIP, GIT, FOLDER
         </p>
       </div>

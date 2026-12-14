@@ -125,8 +125,8 @@ export const ProjectUploader: React.FC = () => {
         <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 flex items-center justify-center mx-auto shadow-lg">
           <UploadCloud className="w-6 h-6 text-white" />
         </div>
-        <h2 className="text-xl font-bold text-slate-100">Upload Your Project</h2>
-        <p className="text-xs text-slate-400 max-w-md mx-auto">
+        <h2 className="text-xl font-bold text-[#1E293B]">Upload Your Project</h2>
+        <p className="text-xs text-[#64748B] max-w-md mx-auto">
           Upload any codebase — ZIP, Git URL, folder, or individual files. Our parser automatically
           ignores <code className="bg-slate-800 px-1 rounded font-mono">node_modules</code>,{' '}
           <code className="bg-slate-800 px-1 rounded font-mono">.git</code>, binaries and builds a
@@ -135,7 +135,7 @@ export const ProjectUploader: React.FC = () => {
       </div>
 
       {/* Tab Selector */}
-      <div className="grid grid-cols-4 p-1 rounded-xl bg-[#121723] border border-[#1E2536] text-xs gap-1">
+      <div className="grid grid-cols-4 p-1 rounded-xl bg-[#F8FAFD] border border-[#E2E8F0] text-xs gap-1">
         {TABS.map((tab) => (
           <button
             key={tab.id}
@@ -143,7 +143,7 @@ export const ProjectUploader: React.FC = () => {
             className={`flex flex-col items-center gap-1.5 py-2.5 rounded-lg transition font-medium ${
               activeTab === tab.id
                 ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-[#1A2130]'
+                : 'text-[#64748B] hover:text-[#334155] hover:bg-[#F1F5F9]'
             }`}
           >
             {tab.icon}
@@ -153,7 +153,7 @@ export const ProjectUploader: React.FC = () => {
       </div>
 
       {/* Panel */}
-      <div className="rounded-2xl bg-[#121723] border border-[#1E2536] overflow-hidden">
+      <div className="rounded-2xl bg-[#F8FAFD] border border-[#E2E8F0] overflow-hidden">
         {/* ZIP Upload */}
         {activeTab === 'zip' && (
           <div
@@ -164,15 +164,15 @@ export const ProjectUploader: React.FC = () => {
             className={`p-12 text-center cursor-pointer transition space-y-4 border-2 border-dashed rounded-2xl m-2 ${
               isDragging
                 ? 'border-indigo-500 bg-indigo-500/10'
-                : 'border-[#252E42] hover:border-indigo-500/50 hover:bg-[#1A2130]'
+                : 'border-[#DCE4EF] hover:border-indigo-500/50 hover:bg-[#F1F5F9]'
             }`}
           >
-            <UploadCloud className={`w-12 h-12 mx-auto ${isDragging ? 'text-indigo-400' : 'text-slate-500'}`} />
+            <UploadCloud className={`w-12 h-12 mx-auto ${isDragging ? 'text-indigo-400' : 'text-[#64748B]'}`} />
             <div>
-              <p className="text-sm font-semibold text-slate-200">
+              <p className="text-sm font-semibold text-[#334155]">
                 Drop your project ZIP here
               </p>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-[#64748B] mt-1">
                 or click to browse — supports .zip files up to 50MB
               </p>
             </div>
@@ -192,7 +192,7 @@ export const ProjectUploader: React.FC = () => {
         {activeTab === 'git' && (
           <div className="p-6 space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-[#475569] mb-1.5">
                 Git Repository URL
               </label>
               <div className="flex gap-2">
@@ -202,7 +202,7 @@ export const ProjectUploader: React.FC = () => {
                   onChange={(e) => setGitUrl(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleGitIngest()}
                   placeholder="https://github.com/username/project.git"
-                  className="flex-1 bg-[#0A0D14] border border-[#252E42] rounded-xl px-4 py-2.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500 placeholder-slate-600"
+                  className="flex-1 bg-white border border-[#DCE4EF] rounded-xl px-4 py-2.5 text-xs text-[#1E293B] focus:outline-none focus:border-indigo-500 placeholder-slate-600"
                 />
                 <button
                   onClick={handleGitIngest}
@@ -212,7 +212,7 @@ export const ProjectUploader: React.FC = () => {
                   Ingest
                 </button>
               </div>
-              <p className="text-[10px] text-slate-500 mt-1.5">
+              <p className="text-[10px] text-[#64748B] mt-1.5">
                 Note: Git cloning runs on the backend. In local mode, a simulated project is generated.
               </p>
             </div>
@@ -223,12 +223,12 @@ export const ProjectUploader: React.FC = () => {
         {activeTab === 'folder' && (
           <div
             onClick={() => folderInputRef.current?.click()}
-            className="p-12 text-center cursor-pointer border-2 border-dashed border-[#252E42] hover:border-blue-500/50 hover:bg-[#1A2130] rounded-2xl m-2 transition space-y-4"
+            className="p-12 text-center cursor-pointer border-2 border-dashed border-[#DCE4EF] hover:border-blue-500/50 hover:bg-[#F1F5F9] rounded-2xl m-2 transition space-y-4"
           >
             <Folder className="w-12 h-12 mx-auto text-amber-400" />
             <div>
-              <p className="text-sm font-semibold text-slate-200">Select your project folder</p>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-sm font-semibold text-[#334155]">Select your project folder</p>
+              <p className="text-xs text-[#64748B] mt-1">
                 Automatically ignores <code className="font-mono bg-slate-800 px-1 rounded">node_modules</code>,{' '}
                 <code className="font-mono bg-slate-800 px-1 rounded">.git</code>, and binary files
               </p>
@@ -256,12 +256,12 @@ export const ProjectUploader: React.FC = () => {
               input.onchange = (e) => handleFilesUpload((e.target as HTMLInputElement).files);
               input.click();
             }}
-            className="p-12 text-center cursor-pointer border-2 border-dashed border-[#252E42] hover:border-emerald-500/50 hover:bg-[#1A2130] rounded-2xl m-2 transition space-y-4"
+            className="p-12 text-center cursor-pointer border-2 border-dashed border-[#DCE4EF] hover:border-emerald-500/50 hover:bg-[#F1F5F9] rounded-2xl m-2 transition space-y-4"
           >
             <FileCode className="w-12 h-12 mx-auto text-emerald-400" />
             <div>
-              <p className="text-sm font-semibold text-slate-200">Upload individual source files</p>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-sm font-semibold text-[#334155]">Upload individual source files</p>
+              <p className="text-xs text-[#64748B] mt-1">
                 .py, .ts, .js, .java, .go, .rs, .cpp, .cs and more
               </p>
             </div>
@@ -274,7 +274,7 @@ export const ProjectUploader: React.FC = () => {
         <div
           className={`p-4 rounded-xl border text-xs flex items-start gap-3 ${
             status.type === 'loading'
-              ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-300'
+              ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-700'
               : status.type === 'success'
               ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
               : 'bg-red-500/10 border-red-500/30 text-red-300'
@@ -289,12 +289,12 @@ export const ProjectUploader: React.FC = () => {
 
       {/* Supported Languages */}
       <div className="text-center space-y-2">
-        <span className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">
+        <span className="text-[10px] text-[#64748B] font-semibold uppercase tracking-wider">
           Supported Languages
         </span>
         <div className="flex flex-wrap justify-center gap-1.5">
           {['Python', 'TypeScript', 'JavaScript', 'Java', 'Go', 'Rust', 'C++', 'C#', 'PHP', 'Kotlin', 'Swift', 'Ruby'].map((lang) => (
-            <span key={lang} className="text-[10px] px-2 py-0.5 rounded-full bg-[#1A2130] text-slate-400 border border-[#252E42] font-mono">
+            <span key={lang} className="text-[10px] px-2 py-0.5 rounded-full bg-[#F1F5F9] text-[#64748B] border border-[#DCE4EF] font-mono">
               {lang}
             </span>
           ))}

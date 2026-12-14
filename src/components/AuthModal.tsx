@@ -84,12 +84,12 @@ export const AuthModal: React.FC = () => {
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 {user ? 'Account Settings' : mode === 'login' ? 'Sign In' : mode === 'register' ? 'Create Account' : 'Reset Password'}
               </h3>
-              <p className="text-[10px] text-slate-400">JWT Authentication Security</p>
+              <p className="text-[10px] text-[#64748B]">JWT Authentication Security</p>
             </div>
           </div>
           <button
             onClick={() => setIsAuthModalOpen(false)}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            className="p-1 rounded-lg text-[#64748B] hover:text-[#64748B] dark:hover:text-slate-200"
           >
             <X className="w-4 h-4" />
           </button>
@@ -103,7 +103,7 @@ export const AuthModal: React.FC = () => {
               </div>
               <div>
                 <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">{user.name}</h4>
-                <p className="text-xs text-slate-500">{user.email}</p>
+                <p className="text-xs text-[#64748B]">{user.email}</p>
                 <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-400 font-mono mt-1 inline-block">
                   {user.role}
                 </span>
@@ -126,7 +126,7 @@ export const AuthModal: React.FC = () => {
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Full Name</label>
                 <div className="relative flex items-center">
-                  <User className="w-4 h-4 text-slate-400 absolute left-3" />
+                  <User className="w-4 h-4 text-[#64748B] absolute left-3" />
                   <input
                     type="text"
                     required
@@ -142,7 +142,7 @@ export const AuthModal: React.FC = () => {
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Address</label>
               <div className="relative flex items-center">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3" />
+                <Mail className="w-4 h-4 text-[#64748B] absolute left-3" />
                 <input
                   type="email"
                   required
@@ -158,7 +158,7 @@ export const AuthModal: React.FC = () => {
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Password</label>
                 <div className="relative flex items-center">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3" />
+                  <Lock className="w-4 h-4 text-[#64748B] absolute left-3" />
                   <input
                     type="password"
                     required
@@ -198,7 +198,7 @@ export const AuthModal: React.FC = () => {
               </p>
             )}
 
-            <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex items-center justify-between text-xs text-[#64748B] pt-2 border-t border-slate-200 dark:border-slate-800">
               {mode === 'login' ? (
                 <>
                   <button type="button" onClick={() => { setMode('register'); setError(null); }} className="hover:text-purple-400">Create Account</button>

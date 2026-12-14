@@ -42,7 +42,7 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setTheme] = useState<ThemeMode>('dark');
+  const [theme, setTheme] = useState<ThemeMode>('light');
   const [activeTab, setActiveTab] = useState<ActiveTab>('chat');
   const [currentProject, setCurrentProjectState] = useState<Project>(MOCK_PROJECT);
   const [selectedFile, setSelectedFile] = useState<CodeFile | null>(MOCK_PROJECT.files[0]);

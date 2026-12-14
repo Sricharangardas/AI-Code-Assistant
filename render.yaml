@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: ai-code-assistant-api
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    disk:
+      name: ai-code-assistant-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: ALLOW_ANONYMOUS_AUTH
+        value: "false"
+      - key: CHROMA_DB_PATH
+        value: /data/chroma_db
+      - key: AUTH_DB_PATH
+        value: /data/auth.db
+      - key: JWT_SECRET_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

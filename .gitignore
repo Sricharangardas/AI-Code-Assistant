@@ -6,4 +6,6 @@ __pycache__/
 *.py[cod]
 chroma_db/
 **/chroma_db/
+*.db
+*.db-*
 tsconfig.tsbuildinfo

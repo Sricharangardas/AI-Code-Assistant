@@ -49,6 +49,9 @@ export const AuthModal: React.FC = () => {
         email: result.user.email,
         role: result.user.role || 'Developer',
       });
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('authUser', JSON.stringify(result.user));
+      }
 
       setMsg('Authenticated successfully! JWT Token saved.');
       setTimeout(() => {
@@ -67,6 +70,7 @@ export const AuthModal: React.FC = () => {
 
   const handleLogout = () => {
     api.logout();
+    if (typeof window !== 'undefined') localStorage.removeItem('authUser');
     setUser(null);
     setIsAuthModalOpen(false);
   };

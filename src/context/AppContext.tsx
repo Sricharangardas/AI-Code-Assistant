@@ -59,6 +59,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
 
+  useEffect(() => {
+    if (!window.localStorage.getItem('authToken')) return;
+    try {
+      const savedUser = window.localStorage.getItem('authUser');
+      if (savedUser) setUser(JSON.parse(savedUser) as AuthUser);
+    } catch {
+      window.localStorage.removeItem('authUser');
+    }
+  }, []);
+
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
   // When a new project is loaded, update the selected file and reset chat

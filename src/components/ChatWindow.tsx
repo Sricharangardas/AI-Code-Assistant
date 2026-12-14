@@ -25,7 +25,8 @@ export const ChatWindow: React.FC = () => {
     generateTestsForSelectedFile,
     currentProject,
     selectedFile,
-    jumpToCitation
+    jumpToCitation,
+    user
   } = useApp();
 
   const [inputPrompt, setInputPrompt] = useState('');
@@ -108,7 +109,7 @@ export const ChatWindow: React.FC = () => {
         {/* Welcome Header */}
         <div className="space-y-1">
           <h1 className="text-2xl font-bold text-[#1E293B] flex items-center gap-2">
-            Hello, <span className="text-indigo-400">Sri Charan</span>! 👋
+            Hello, <span className="text-indigo-400">{user?.name || 'there'}</span>! 👋
           </h1>
           <p className="text-xs text-[#64748B]">
             Ask anything about your codebase ({currentProject.name}). I&apos;m here to help you code, debug and understand.

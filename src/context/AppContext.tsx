@@ -29,6 +29,7 @@ interface AppContextType {
   clearChat: () => void;
   user: AuthUser | null;
   setUser: (user: AuthUser | null) => void;
+  authReady: boolean;
   requireAuth: () => boolean;
   handleAuthError: (error: unknown) => boolean;
   isAuthModalOpen: boolean;
@@ -52,6 +53,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
@@ -77,12 +79,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   useEffect(() => {
-    if (!window.localStorage.getItem('authToken')) return;
     try {
-      const savedUser = window.localStorage.getItem('authUser');
-      if (savedUser) setUser(JSON.parse(savedUser) as AuthUser);
+      if (window.localStorage.getItem('authToken')) {
+        const savedUser = window.localStorage.getItem('authUser');
+        if (savedUser) setUser(JSON.parse(savedUser) as AuthUser);
+      }
     } catch {
+      window.localStorage.removeItem('authToken');
       window.localStorage.removeItem('authUser');
+    } finally {
+      setAuthReady(true);
     }
   }, []);
 
@@ -251,6 +257,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         clearChat,
         user,
         setUser,
+        authReady,
         requireAuth,
         handleAuthError,
         isAuthModalOpen,

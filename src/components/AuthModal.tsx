@@ -3,46 +3,38 @@
 import React, { useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import api from '@/lib/api';
-import { X, Lock, Mail, User, Sparkles, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { Lock, Mail, User, X, Loader2, AlertCircle } from 'lucide-react';
 
 export const AuthModal: React.FC = () => {
-  const { isAuthModalOpen, setIsAuthModalOpen, user, setUser } = useApp();
-  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login');
+  const { authReady, isAuthModalOpen, setIsAuthModalOpen, user, setUser } = useApp();
+  const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  if (!isAuthModalOpen) return null;
+  if (!authReady) {
+    return <div className="fixed inset-0 z-50 bg-[#F3F4F6]" aria-label="Loading account" />;
+  }
+
+  if (user && !isAuthModalOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setMsg(null);
-
-    if (mode === 'forgot') {
-      setMsg('Password reset link sent to your email.');
-      return;
-    }
-
     setIsLoading(true);
+
     try {
-      let result: { token: string; user: any };
+      const result = mode === 'register'
+        ? await api.postRegister({
+            name: name.trim(),
+            email: email.trim(),
+            password,
+            role: 'Developer',
+          })
+        : await api.postLogin({ email: email.trim(), password });
 
-      if (mode === 'register') {
-        result = await api.postRegister({
-          name: name || email.split('@')[0],
-          email,
-          password,
-          role: 'Developer',
-        });
-      } else {
-        result = await api.postLogin({ email, password });
-      }
-
-      // Update app context with the returned user
       setUser({
         id: result.user.id,
         name: result.user.name,
@@ -52,15 +44,7 @@ export const AuthModal: React.FC = () => {
       if (typeof window !== 'undefined') {
         localStorage.setItem('authUser', JSON.stringify(result.user));
       }
-
-      setMsg('Authenticated successfully! JWT Token saved.');
-      setTimeout(() => {
-        setIsAuthModalOpen(false);
-        setMsg(null);
-        setEmail('');
-        setPassword('');
-        setName('');
-      }, 1000);
+      setIsAuthModalOpen(false);
     } catch (err: any) {
       setError(err?.message || 'Authentication failed. Please try again.');
     } finally {
@@ -75,146 +59,136 @@ export const AuthModal: React.FC = () => {
     setIsAuthModalOpen(false);
   };
 
-  return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden p-6 space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-600 to-purple-600 flex items-center justify-center text-white font-bold">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                {user ? 'Account Settings' : mode === 'login' ? 'Sign In' : mode === 'register' ? 'Create Account' : 'Reset Password'}
-              </h3>
-              <p className="text-[10px] text-[#64748B]">JWT Authentication Security</p>
-            </div>
+  if (user) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-sm">
+        <section className="relative w-full max-w-md rounded-[28px] bg-white p-8 shadow-[0_24px_70px_rgba(15,23,42,0.16)]">
+          <button
+            type="button"
+            aria-label="Close account settings"
+            onClick={() => setIsAuthModalOpen(false)}
+            className="absolute right-5 top-5 rounded-full p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          >
+            <X className="h-4 w-4" />
+          </button>
+          <h2 className="text-xl font-bold text-slate-900">Account</h2>
+          <p className="mt-1 text-sm text-slate-500">You are signed in to AI Code Assistant.</p>
+          <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <p className="font-semibold text-slate-800">{user.name}</p>
+            <p className="mt-1 text-sm text-slate-500">{user.email}</p>
           </div>
           <button
-            onClick={() => setIsAuthModalOpen(false)}
-            className="p-1 rounded-lg text-[#64748B] hover:text-[#64748B] dark:hover:text-slate-200"
+            type="button"
+            onClick={handleLogout}
+            className="mt-5 w-full rounded-2xl border border-red-200 bg-red-50 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-100"
           >
-            <X className="w-4 h-4" />
+            Sign Out
           </button>
-        </div>
+        </section>
+      </div>
+    );
+  }
 
-        {user ? (
-          <div className="space-y-4">
-            <div className="p-4 rounded-xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-purple-600 flex items-center justify-center text-white font-bold text-sm">
-                {user.name.charAt(0)}
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">{user.name}</h4>
-                <p className="text-xs text-[#64748B]">{user.email}</p>
-                <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-400 font-mono mt-1 inline-block">
-                  {user.role}
-                </span>
-              </div>
-            </div>
-            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 flex items-center gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
-              <span>JWT token stored securely in localStorage</span>
-            </div>
-            <button
-              onClick={handleLogout}
-              className="w-full py-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-500 font-semibold text-xs border border-red-500/20 transition"
-            >
-              Sign Out
-            </button>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {mode === 'register' && (
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Full Name</label>
-                <div className="relative flex items-center">
-                  <User className="w-4 h-4 text-[#64748B] absolute left-3" />
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Sri Charan"
-                    className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs focus:outline-none focus:border-purple-500"
-                  />
-                </div>
-              </div>
-            )}
+  return (
+    <main className="fixed inset-0 z-50 flex min-h-screen items-center justify-center overflow-y-auto bg-[#F3F4F6] p-5 sm:p-8">
+      <section className="my-auto w-full max-w-[504px] rounded-[36px] bg-[#FEFEFF] px-8 py-9 shadow-[0_18px_55px_rgba(15,23,42,0.055)] sm:px-9 sm:py-10">
+        <header className="mb-8 text-center">
+          <h1 className="text-[28px] font-bold leading-tight tracking-[-0.035em] text-[#111827]">
+            {mode === 'login' ? 'Welcome Back' : 'Create Account'}
+          </h1>
+          <p className="mt-2 text-sm leading-5 text-[#6B7280]">
+            {mode === 'login'
+              ? 'Enter your credentials to access your AI Code Assistant'
+              : 'Create an account to start working with your codebase'}
+          </p>
+        </header>
 
+        <form onSubmit={handleSubmit} className="space-y-5">
+          {mode === 'register' && (
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Address</label>
-              <div className="relative flex items-center">
-                <Mail className="w-4 h-4 text-[#64748B] absolute left-3" />
+              <label htmlFor="auth-name" className="mb-2 block text-sm font-semibold text-[#334155]">Full Name</label>
+              <div className="relative">
+                <User aria-hidden="true" className="pointer-events-none absolute left-[18px] top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-[#8FA3BF]" />
                 <input
-                  type="email"
+                  id="auth-name"
+                  type="text"
+                  autoComplete="name"
                   required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@company.com"
-                  className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs focus:outline-none focus:border-purple-500"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Alex Smith"
+                  className="h-[52px] w-full rounded-[19px] border border-[#E1E1E1] bg-white pl-[50px] pr-4 text-[15px] text-[#1F2937] outline-none transition placeholder:text-[#94A0B2] focus:border-[#1680F8] focus:ring-4 focus:ring-blue-100/70"
                 />
               </div>
             </div>
+          )}
 
-            {mode !== 'forgot' && (
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Password</label>
-                <div className="relative flex items-center">
-                  <Lock className="w-4 h-4 text-[#64748B] absolute left-3" />
-                  <input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••••••"
-                    className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs focus:outline-none focus:border-purple-500"
-                  />
-                </div>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-semibold text-xs shadow-md transition disabled:opacity-50 flex items-center justify-center gap-2"
-            >
-              {isLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              {isLoading
-                ? 'Authenticating…'
-                : mode === 'login'
-                ? 'Sign In with JWT'
-                : mode === 'register'
-                ? 'Register Account'
-                : 'Send Recovery Email'}
-            </button>
-
-            {msg && (
-              <p className="text-xs text-emerald-400 text-center flex items-center justify-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" /> {msg}
-              </p>
-            )}
-
-            {error && (
-              <p className="text-xs text-red-400 text-center flex items-center justify-center gap-1">
-                <AlertCircle className="w-3.5 h-3.5" /> {error}
-              </p>
-            )}
-
-            <div className="flex items-center justify-between text-xs text-[#64748B] pt-2 border-t border-slate-200 dark:border-slate-800">
-              {mode === 'login' ? (
-                <>
-                  <button type="button" onClick={() => { setMode('register'); setError(null); }} className="hover:text-purple-400">Create Account</button>
-                  <button type="button" onClick={() => { setMode('forgot'); setError(null); }} className="hover:text-purple-400">Forgot Password?</button>
-                </>
-              ) : (
-                <button type="button" onClick={() => { setMode('login'); setError(null); }} className="hover:text-purple-400 mx-auto">Back to Sign In</button>
-              )}
+          <div>
+            <label htmlFor="auth-email" className="mb-2 block text-sm font-semibold text-[#334155]">Email Address</label>
+            <div className="relative">
+              <Mail aria-hidden="true" className="pointer-events-none absolute left-[18px] top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-[#8FA3BF]" />
+              <input
+                id="auth-email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="alex@apple.com"
+                className="h-[52px] w-full rounded-[19px] border border-[#E1E1E1] bg-white pl-[50px] pr-4 text-[15px] text-[#1F2937] outline-none transition placeholder:text-[#94A0B2] focus:border-[#1680F8] focus:ring-4 focus:ring-blue-100/70"
+              />
             </div>
-          </form>
-        )}
-      </div>
-    </div>
+          </div>
+
+          <div>
+            <label htmlFor="auth-password" className="mb-2 block text-sm font-semibold text-[#334155]">Password</label>
+            <div className="relative">
+              <Lock aria-hidden="true" className="pointer-events-none absolute left-[19px] top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-[#8FA3BF]" />
+              <input
+                id="auth-password"
+                type="password"
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                required
+                minLength={mode === 'register' ? 8 : undefined}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={mode === 'login' ? '••••••••' : 'Min. 8 characters'}
+                className="h-[52px] w-full rounded-[19px] border border-[#E1E1E1] bg-white pl-[50px] pr-4 text-[15px] text-[#1F2937] outline-none transition placeholder:text-[#94A0B2] focus:border-[#1680F8] focus:ring-4 focus:ring-blue-100/70"
+              />
+            </div>
+          </div>
+
+          {error && (
+            <p role="alert" className="flex items-center gap-2 rounded-xl bg-red-50 px-3 py-2.5 text-sm text-red-600">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[18px] bg-[#087CF5] text-[15px] font-semibold text-white shadow-[0_10px_22px_rgba(8,124,245,0.22)] transition hover:bg-[#0672E7] focus:outline-none focus:ring-4 focus:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+            {isLoading ? 'Please wait…' : mode === 'login' ? 'Sign In' : 'Register'}
+          </button>
+        </form>
+
+        <p className="mt-8 text-center text-sm text-[#71717A]">
+          {mode === 'login' ? "Don't have an account? " : 'Already have an account? '}
+          <button
+            type="button"
+            onClick={() => {
+              setMode(mode === 'login' ? 'register' : 'login');
+              setError(null);
+            }}
+            className="font-semibold text-[#087CF5] hover:text-[#0567CB]"
+          >
+            {mode === 'login' ? 'Register for Free' : 'Log In'}
+          </button>
+        </p>
+      </section>
+    </main>
   );
 };

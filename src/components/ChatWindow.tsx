@@ -16,6 +16,7 @@ import {
   HelpCircle
 } from 'lucide-react';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import { getUserInitials } from '@/lib/userInitials';
 
 export const ChatWindow: React.FC = () => {
   const {
@@ -164,7 +165,7 @@ export const ChatWindow: React.FC = () => {
                     <p className="whitespace-pre-wrap">{msg.text}</p>
                   </div>
                   <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-                    SC
+                    {getUserInitials(user?.name)}
                   </div>
                 </div>
               ) : (

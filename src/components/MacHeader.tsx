@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useApp } from '@/context/AppContext';
+import { getUserInitials } from '@/lib/userInitials';
 import { 
   Sun, 
   Moon, 
@@ -19,9 +20,7 @@ export const MacHeader: React.FC = () => {
     setIsSearchModalOpen,
   } = useApp();
 
-  const userInitials = user
-    ? user.name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase()
-    : 'SI';
+  const userInitials = getUserInitials(user?.name);
 
   return (
     <header className="h-14 shrink-0 border border-[#E2E8F0] bg-white rounded-2xl flex items-center justify-between px-5 select-none text-[#1E293B] shadow-[0_4px_18px_rgba(25,45,75,0.04)]">

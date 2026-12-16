@@ -91,11 +91,12 @@ const TreeNode: React.FC<{
 // Right Sidebar — Live Project Inspector
 // =========================================================
 export const RightSidebar: React.FC = () => {
-  const { currentProject, selectedFile, setSelectedFile, setActiveTab, addChatMessage, sendChatPrompt } = useApp();
+  const { currentProject, selectedFile, setSelectedFile, setActiveTab, addChatMessage, sendChatPrompt, requireAuth, handleAuthError } = useApp();
   const [testState, setTestState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
   const [docState, setDocState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
 
   const handleGenerateTests = async () => {
+    if (!requireAuth()) return;
     if (!selectedFile) {
       setActiveTab('chat');
       void sendChatPrompt('Generate unit tests for the selected file.');
@@ -120,6 +121,7 @@ export const RightSidebar: React.FC = () => {
       setTestState('done');
       setActiveTab('chat');
     } catch (err: any) {
+      if (handleAuthError(err)) return;
       addChatMessage({
         sender: 'assistant',
         text: `❌ Failed to generate tests: ${err?.message || 'Unknown error'}`,
@@ -137,6 +139,7 @@ export const RightSidebar: React.FC = () => {
   };
 
   const handleGenerateDocs = async () => {
+    if (!requireAuth()) return;
     if (!selectedFile) {
       addChatMessage({ sender: 'user', text: `Generate documentation for the selected file.` });
       setActiveTab('chat');
@@ -165,6 +168,7 @@ export const RightSidebar: React.FC = () => {
       setDocState('done');
       setActiveTab('chat');
     } catch (err: any) {
+      if (handleAuthError(err)) return;
       addChatMessage({
         sender: 'assistant',
         text: `❌ Failed to generate documentation: ${err?.message || 'Unknown error'}`,

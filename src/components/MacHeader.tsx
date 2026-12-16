@@ -19,6 +19,10 @@ export const MacHeader: React.FC = () => {
     setIsSearchModalOpen,
   } = useApp();
 
+  const userInitials = user
+    ? user.name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase()
+    : 'SI';
+
   return (
     <header className="h-14 shrink-0 border border-[#E2E8F0] bg-white rounded-2xl flex items-center justify-between px-5 select-none text-[#1E293B] shadow-[0_4px_18px_rgba(25,45,75,0.04)]">
       {/* Left: App Logo & Branding */}
@@ -64,10 +68,10 @@ export const MacHeader: React.FC = () => {
           className="flex items-center gap-2.5 hover:opacity-90 transition"
         >
           <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white text-xs font-bold shadow-sm">
-            SC
+            {userInitials}
           </div>
           <span className="text-xs font-semibold text-[#334155]">
-            {user?.name || 'Sri Charan'}
+            {user?.name || 'Sign in'}
           </span>
         </button>
       </div>

@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 
 export const DocGenerator: React.FC = () => {
-  const { currentProject, selectedFile } = useApp();
+  const { currentProject, selectedFile, requireAuth, handleAuthError } = useApp();
   const [activeDocType, setActiveDocType] = useState<'readme' | 'api' | 'ai-generated'>('readme');
   const [copied, setCopied] = useState(false);
   const [aiDoc, setAiDoc] = useState<string>('');
@@ -120,6 +120,7 @@ uvicorn backend.app.main:app --reload
 `;
 
   const handleGenerateAIDocs = async () => {
+    if (!requireAuth()) return;
     if (!selectedFile) {
       setGenError('Please select a file from the project tree first.');
       return;
@@ -143,7 +144,9 @@ uvicorn backend.app.main:app --reload
       setAiCitations(result.citations);
       setActiveDocType('ai-generated');
     } catch (err: any) {
-      setGenError(err?.message || 'Failed to generate documentation');
+      if (!handleAuthError(err)) {
+        setGenError(err?.message || 'Failed to generate documentation');
+      }
     } finally {
       setIsGenerating(false);
     }

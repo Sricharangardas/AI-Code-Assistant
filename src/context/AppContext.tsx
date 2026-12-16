@@ -29,6 +29,8 @@ interface AppContextType {
   clearChat: () => void;
   user: AuthUser | null;
   setUser: (user: AuthUser | null) => void;
+  requireAuth: () => boolean;
+  handleAuthError: (error: unknown) => boolean;
   isAuthModalOpen: boolean;
   setIsAuthModalOpen: (open: boolean) => void;
   isSearchModalOpen: boolean;
@@ -49,15 +51,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [activeLineHighlight, setActiveLineHighlight] = useState<{ filePath: string; line: number } | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [user, setUser] = useState<AuthUser | null>({
-    id: 'u1',
-    name: 'Sri Charan',
-    email: 'sricharan@dev.io',
-    role: 'Developer'
-  });
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
+
+  const requireAuth = useCallback(() => {
+    const hasToken = typeof window !== 'undefined' && Boolean(window.localStorage.getItem('authToken'));
+    if (!user || !hasToken) {
+      setIsAuthModalOpen(true);
+      return false;
+    }
+    return true;
+  }, [user]);
+
+  const handleAuthError = useCallback((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error ?? '');
+    if (!/unauthorized|authentication required|invalid jwt|token.*expired/i.test(message)) return false;
+
+    api.logout();
+    if (typeof window !== 'undefined') window.localStorage.removeItem('authUser');
+    setUser(null);
+    setIsAuthModalOpen(true);
+    return true;
+  }, []);
 
   useEffect(() => {
     if (!window.localStorage.getItem('authToken')) return;
@@ -91,6 +108,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const sendChatPrompt = useCallback(async (prompt: string) => {
     const trimmedPrompt = prompt.trim();
     if (!trimmedPrompt || isGenerating) return;
+    if (!requireAuth()) return;
 
     addChatMessage({ sender: 'user', text: trimmedPrompt });
     setIsGenerating(true);
@@ -120,6 +138,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
       addChatMessage({ sender: 'assistant', text: response.answer, citations: response.citations });
     } catch (error: any) {
+      if (handleAuthError(error)) {
+        addChatMessage({ sender: 'assistant', text: 'Your sign-in expired. Please sign in again to continue.' });
+        return;
+      }
       try {
         const { retrieveRelevantChunks, generateRAGAnswer } = await import('@/lib/ragEngine');
         const relevant = retrieveRelevantChunks(trimmedPrompt, currentProject.chunks || [], 4);
@@ -139,10 +161,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } finally {
       setIsGenerating(false);
     }
-  }, [addChatMessage, currentProject, isGenerating, selectedFile]);
+  }, [addChatMessage, currentProject, handleAuthError, isGenerating, requireAuth, selectedFile]);
 
   const generateTestsForSelectedFile = useCallback(async () => {
     if (isGenerating) return;
+    if (!requireAuth()) return;
     if (!selectedFile) {
       addChatMessage({ sender: 'assistant', text: 'Select a file before generating tests.' });
       return;
@@ -165,11 +188,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         codeBlock: { language: 'python', code: result.test_code, filePath: `test_${selectedFile.name}` },
       });
     } catch (error: any) {
+      if (handleAuthError(error)) {
+        addChatMessage({ sender: 'assistant', text: 'Your sign-in expired. Please sign in again to continue.' });
+        return;
+      }
       addChatMessage({ sender: 'assistant', text: `Test generation failed: ${error?.message || 'Unknown error'}` });
     } finally {
       setIsGenerating(false);
     }
-  }, [addChatMessage, isGenerating, selectedFile]);
+  }, [addChatMessage, handleAuthError, isGenerating, requireAuth, selectedFile]);
 
   // Keyboard shortcuts use the same request path as the visible chat actions.
   useEffect(() => {
@@ -224,6 +251,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         clearChat,
         user,
         setUser,
+        requireAuth,
+        handleAuthError,
         isAuthModalOpen,
         setIsAuthModalOpen,
         isSearchModalOpen,

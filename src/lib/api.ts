@@ -35,11 +35,20 @@ export const postChat = async (payload: {
   }>;
 }): Promise<{ answer: string; citations: any[]; codeBlock?: string }> => {
   const headers = { 'Content-Type': 'application/json', ...(await getAuthHeader()) };
-  const response = await fetch('/api/v1/chat', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(payload),
-  });
+  let response: Response;
+  try {
+    response = await fetch('/api/v1/chat', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(150_000),
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'TimeoutError') {
+      throw new Error('The AI request took too long. Please retry; the free backend may be waking up or Gemini may be busy.');
+    }
+    throw new Error('Could not connect to the AI backend. Please retry in a moment.');
+  }
   if (!response.ok) {
     const err = await response.json().catch(() => ({}));
     throw new Error(err.detail || 'Chat request failed');

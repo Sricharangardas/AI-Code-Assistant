@@ -154,7 +154,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const fallback = generateRAGAnswer(trimmedPrompt, relevant, currentProject.files || []);
         addChatMessage({
           sender: 'assistant',
-          text: `⚠️ AI backend unavailable; showing an offline response.\n\n${fallback.text}`,
+          text: `⚠️ I couldn't reach the AI service, so this is a local code-context fallback rather than a Gemini answer.\n\n${fallback.text}\n\nDetails: ${error?.message || 'The AI request failed.'}`,
           citations: fallback.citations,
           codeBlock: fallback.codeBlock,
         });

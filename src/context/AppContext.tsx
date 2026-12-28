@@ -11,6 +11,7 @@ import {
 } from '@/lib/types';
 import { MOCK_PROJECT } from '@/lib/mockData';
 import api from '@/lib/api';
+import { generateRAGAnswer, retrieveRelevantChunks } from '@/lib/ragEngine';
 
 interface AppContextType {
   theme: ThemeMode;
@@ -116,22 +117,75 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     addChatMessage({ sender: 'user', text: trimmedPrompt });
     setIsGenerating(true);
-    const contextChunks = (currentProject.chunks || []).slice(0, 10).map((chunk) => ({
-      content: chunk.content,
-      file_path: chunk.filePath,
-      start_line: chunk.startLine,
-      end_line: chunk.endLine,
-    }));
-    if (selectedFile) {
-      const others = contextChunks.filter((chunk) => chunk.file_path !== selectedFile.path);
-      others.unshift({
-        content: selectedFile.content.slice(0, 10000),
-        file_path: selectedFile.path,
-        start_line: 1,
-        end_line: selectedFile.lineCount,
-      });
-      contextChunks.splice(0, contextChunks.length, ...others);
+    const allChunks = currentProject.chunks || [];
+    const normalizedPrompt = trimmedPrompt.toLowerCase();
+    const namedFile = currentProject.files.find((file) =>
+      normalizedPrompt.includes(file.path.toLowerCase())
+    ) || currentProject.files.find((file) =>
+      normalizedPrompt.includes(file.name.toLowerCase())
+    );
+    const fileTarget = namedFile || selectedFile;
+    const isFileSpecific = Boolean(namedFile || (
+      selectedFile && /\b(this|selected|current)\s+file\b/.test(normalizedPrompt)
+    ));
+    const scopedChunks = isFileSpecific && fileTarget
+      ? allChunks.filter((chunk) => chunk.filePath === fileTarget.path)
+      : allChunks;
+    const rankedChunks = retrieveRelevantChunks(trimmedPrompt, scopedChunks, 20);
+
+    // For project questions, keep context across files instead of letting the
+    // currently highlighted editor file dominate every chat request.
+    const chosenChunks: typeof rankedChunks = [];
+    const chunksPerFile = new Map<string, number>();
+    for (const chunk of rankedChunks) {
+      const count = chunksPerFile.get(chunk.filePath) || 0;
+      if (count >= (isFileSpecific ? 8 : 2)) continue;
+      chosenChunks.push(chunk);
+      chunksPerFile.set(chunk.filePath, count + 1);
+      if (chosenChunks.length >= (isFileSpecific ? 8 : 10)) break;
     }
+
+    if (!isFileSpecific && chosenChunks.length < 8) {
+      const firstChunkByFile = new Map<string, (typeof allChunks)[number]>();
+      for (const chunk of allChunks) {
+        if (!firstChunkByFile.has(chunk.filePath)) firstChunkByFile.set(chunk.filePath, chunk);
+      }
+      const candidates = Array.from(firstChunkByFile.values());
+      const sampleCount = Math.min(8 - chosenChunks.length, candidates.length);
+      for (let index = 0; index < sampleCount; index += 1) {
+        const sampleIndex = sampleCount === 1
+          ? Math.floor((candidates.length - 1) / 2)
+          : Math.round(index * (candidates.length - 1) / (sampleCount - 1));
+        const candidate = candidates[sampleIndex];
+        if (candidate && !chosenChunks.some((chunk) => chunk.filePath === candidate.filePath)) {
+          chosenChunks.push(candidate);
+        }
+      }
+    }
+
+    const contextChunks = [
+      ...(!isFileSpecific ? [{
+        content: `Project: ${currentProject.name}\nFiles in this project:\n${currentProject.files
+          .slice(0, 100)
+          .map((file) => `- ${file.path}`)
+          .join('\n')}`,
+        file_path: '[project file index]',
+        start_line: 1,
+        end_line: Math.min(currentProject.files.length, 100),
+      }] : []),
+      ...(isFileSpecific && fileTarget ? [{
+        content: fileTarget.content.slice(0, 15000),
+        file_path: fileTarget.path,
+        start_line: 1,
+        end_line: fileTarget.lineCount,
+      }] : []),
+      ...chosenChunks.map((chunk) => ({
+        content: chunk.content,
+        file_path: chunk.filePath,
+        start_line: chunk.startLine,
+        end_line: chunk.endLine,
+      })),
+    ];
 
     try {
       const response = await api.postChat({
@@ -148,7 +202,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       const isGeminiBusy = /gemini.*temporarily busy|gemini.*could not complete/i.test(error?.message || '');
       try {
-        const { retrieveRelevantChunks, generateRAGAnswer } = await import('@/lib/ragEngine');
         const relevant = retrieveRelevantChunks(trimmedPrompt, currentProject.chunks || [], 4);
         const fallback = generateRAGAnswer(trimmedPrompt, relevant, currentProject.files || []);
         addChatMessage({

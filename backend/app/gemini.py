@@ -44,12 +44,13 @@ def generate_response(prompt: str, context_chunks: List[Dict[str, str]]) -> str:
         f"User query: {prompt}\n"
         f"{citations_text}\n"
         "IMPORTANT INSTRUCTIONS BASED ON USER INTENT:\n"
-        "1. IF EXPLAINING CODE: Explain the whole code in the file thoroughly, step by step, with a clear working example.\n"
-        "2. IF GENERATING DOCUMENTATION: Produce comprehensive Markdown documentation for each function, class, or method, including parameters, return values, and behavior.\n"
-        "3. IF FINDING BUGS: Identify each bug or security/performance risk, its line numbers, why it matters, and a suggested code fix.\n"
-        "4. IF REFACTORING CODE: Show optimized code and explain the improvements.\n"
-        "5. For a general or custom question, answer that exact question directly; do not force it into one of the feature workflows above.\n"
-        "6. Ground codebase claims in the provided context and cite chunks as [Chunk X]. If context is insufficient, say what is missing.\n"
+        "1. SCOPE: If the user names a file or asks about the selected file, focus on that file. Otherwise treat the request as project-wide and use the project file index plus relevant chunks from different files.\n"
+        "2. IF EXPLAINING CODE: For a file request, explain that file step by step with a working example. For a project request, explain the architecture, important modules, and how the main flows connect.\n"
+        "3. IF GENERATING DOCUMENTATION: Match the requested scope. Document only the provided source; say when context is partial instead of inventing unseen details.\n"
+        "4. IF FINDING BUGS: Identify issues visible in the supplied context, with file paths, line numbers, why each matters, and a suggested fix. Do not imply you audited unseen files.\n"
+        "5. IF REFACTORING CODE: Show optimized code only for the requested file or supplied scope and explain the improvements.\n"
+        "6. For a general or custom question, answer that exact question directly; do not force it into one of the feature workflows above.\n"
+        "7. Ground codebase claims in the provided context and cite chunks as [Chunk X]. If context is insufficient, say what is missing.\n"
     )
 
     try:

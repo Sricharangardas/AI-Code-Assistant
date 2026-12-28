@@ -268,7 +268,7 @@ function buildProject(files: CodeFile[], projectName: string, repoUrl?: string):
   const healthScore = calculateHealthScore(files);
 
   return {
-    id: `proj_${Date.now()}`,
+    id: `proj_${globalThis.crypto?.randomUUID?.() || `${Date.now()}_${Math.random().toString(36).slice(2)}`}`,
     name: projectName || 'Uploaded Project',
     description: `Parsed ${files.length} source code files. ${chunks.length} code chunks indexed for RAG retrieval.`,
     uploadDate: new Date().toISOString().split('T')[0],

@@ -13,7 +13,6 @@ import { CodeReview } from '@/components/CodeReview';
 import { DocGenerator } from '@/components/DocGenerator';
 import { UnitTestGenerator } from '@/components/UnitTestGenerator';
 import { SemanticSearch } from '@/components/SemanticSearch';
-import { AuthModal } from '@/components/AuthModal';
 import { SettingsModal } from '@/components/SettingsModal';
 
 export default function Home() {
@@ -48,7 +47,6 @@ export default function Home() {
 
       {/* Modals */}
       <SemanticSearch />
-      <AuthModal />
       <SettingsModal />
     </div>
   );

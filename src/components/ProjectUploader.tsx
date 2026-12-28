@@ -60,6 +60,7 @@ export const ProjectUploader: React.FC = () => {
       const form = new FormData();
       form.append('zip_file', file);
       form.append('project_name', project.name);
+      form.append('project_id', project.id);
       api.postIngest(form).catch((err) => {
         console.warn('Backend vector ingest notice:', err.message);
       });

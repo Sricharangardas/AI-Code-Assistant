@@ -2,9 +2,8 @@ import { Project } from '@/lib/types';
 
 /** Helper to get auth header (JWT) */
 const getAuthHeader = async (): Promise<HeadersInit> => {
-  // Assuming token stored in localStorage after login
-  const token = typeof window !== 'undefined' ? localStorage.getItem('authToken') : null;
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  // AI features are public in this app; ignore tokens left from older sessions.
+  return {};
 };
 
 /** POST /api/v1/ingest – upload ZIP */
@@ -83,6 +82,7 @@ export const postGenerateDocs = async (payload: {
 /** POST /api/v1/generate-tests – generate unit test stub */
 export const postGenerateTests = async (payload: {
   file_path: string;
+  project_id?: string;
   function_name?: string;
   context_chunks?: Array<{
     content: string;

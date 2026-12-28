@@ -124,14 +124,18 @@ class AuthenticationTests(unittest.TestCase):
                 auth.get_current_user(None)
         self.assertEqual(raised.exception.status_code, 401)
 
-    def test_invalid_token_is_never_treated_as_anonymous(self):
+    def test_invalid_token_is_treated_as_anonymous_when_public_mode_is_on(self):
         from fastapi.security import HTTPAuthorizationCredentials
 
         credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials="invalid-token")
         with patch.object(auth, "ALLOW_ANONYMOUS_AUTH", True):
-            with self.assertRaises(HTTPException) as raised:
-                auth.get_current_user(credentials)
-        self.assertEqual(raised.exception.status_code, 401)
+            user = auth.get_current_user(credentials)
+        self.assertEqual(user["id"], "anonymous")
+
+    def test_missing_token_is_allowed_in_public_mode_even_in_production(self):
+        with patch.object(auth, "ALLOW_ANONYMOUS_AUTH", True), patch.object(auth, "APP_ENV", "production"):
+            user = auth.get_current_user(None)
+        self.assertEqual(user["id"], "anonymous")
 
 
 if __name__ == "__main__":

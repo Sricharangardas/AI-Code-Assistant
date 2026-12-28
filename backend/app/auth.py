@@ -31,9 +31,10 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Security(securi
     """
     Verifies Bearer token and permits anonymous requests only when explicitly enabled.
     """
+    if ALLOW_ANONYMOUS_AUTH:
+        return {"id": "anonymous", "email": "anonymous@local"}
+
     if not credentials or not credentials.credentials:
-        if ALLOW_ANONYMOUS_AUTH and APP_ENV != "production":
-            return {"id": "local-user", "email": "local@localhost"}
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
 
     token = credentials.credentials

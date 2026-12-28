@@ -1,4 +1,4 @@
-from fastapi import APIRouter, File, UploadFile, HTTPException, Depends, Body
+from fastapi import APIRouter, File, Form, UploadFile, HTTPException, Depends
 from typing import List, Optional
 import zipfile
 import io
@@ -32,6 +32,7 @@ class ChatResponse(BaseModel):
 
 class TestGenRequest(BaseModel):
     file_path: str
+    project_id: Optional[str] = None
     function_name: Optional[str] = None
     context_chunks: Optional[List[dict]] = None
 
@@ -105,7 +106,8 @@ def should_ignore(file_path: str, size: int) -> bool:
 @router.post("/ingest", response_model=IngestResponse)
 async def ingest_project(
     zip_file: UploadFile = File(...),
-    project_name: Optional[str] = Body(None),
+    project_name: Optional[str] = Form(None),
+    project_id: Optional[str] = Form(None),
     user = Depends(get_current_user),
 ):
     if not zip_file.filename.lower().endswith('.zip'):
@@ -117,6 +119,7 @@ async def ingest_project(
             file_infos = [info for info in z.infolist() if not info.is_dir()]
             # Basic metadata for the project
             proj_name = project_name or zip_file.filename.replace('.zip', '')
+            proj_id = project_id or proj_name
             chunks_to_upsert = []
             file_counter = 0
             chunk_counter = 0
@@ -139,13 +142,14 @@ async def ingest_project(
                     content = "\n".join(chunk_lines).strip()
                     if not content:
                         continue
-                    chunk_id = f"chk_{info.filename}_{chunk_counter}"
+                    chunk_id = f"chk_{proj_id}_{info.filename}_{chunk_counter}"
                     chunks_to_upsert.append({
                         "id": chunk_id,
                         "content": content,
                         "file_path": info.filename,
                         "start_line": i + 1,
                         "end_line": end,
+                        "project_id": proj_id,
                     })
                     chunk_counter += 1
                 file_counter += 1
@@ -170,7 +174,7 @@ async def chat_endpoint(request: ChatRequest, user = Depends(get_current_user)):
     if not request.prompt.strip():
         raise HTTPException(status_code=400, detail="Prompt cannot be empty")
     # Retrieve chunks from Chroma or request
-    chunks = query_chunks(request.prompt, top_k=request.top_k)
+    chunks = query_chunks(request.prompt, top_k=request.top_k, project_id=request.project_id)
     context = []
     citations = []
 
@@ -225,10 +229,21 @@ async def generate_tests(req: TestGenRequest, user = Depends(get_current_user)):
         for ch in (req.context_chunks or [])
         if ch.get("content", "").strip()
     ]
+    if not context and req.project_id:
+        chunks = query_chunks(file_name, top_k=5, project_id=req.project_id)
+        context = [
+            {
+                "content": ch["content"],
+                "file_path": ch["metadata"].get("file_path", req.file_path),
+                "start_line": ch["metadata"].get("start_line", 1),
+                "end_line": ch["metadata"].get("end_line", 1),
+            }
+            for ch in chunks
+        ]
     if not context:
         raise HTTPException(
             status_code=422,
-            detail="Source code is required to generate relevant tests. Send it in context_chunks.",
+            detail="Source code is required to generate relevant tests. Send it in context_chunks or upload this project first.",
         )
 
     target = f" and specifically cover `{req.function_name}`" if req.function_name else ""
@@ -272,7 +287,7 @@ async def generate_tests(req: TestGenRequest, user = Depends(get_current_user)):
 async def generate_docs(req: DocGenRequest, user = Depends(get_current_user)):
     file_name = os.path.basename(req.file_path)
     # Gather context chunks from Chroma and/or client-supplied chunks
-    chunks = query_chunks(file_name, top_k=5)
+    chunks = query_chunks(file_name, top_k=5, project_id=req.project_id)
     context = []
     citations = []
 

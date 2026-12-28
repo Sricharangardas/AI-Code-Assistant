@@ -26,16 +26,22 @@ def upsert_chunks(chunks: List[dict]):
             'file_path': c['file_path'],
             'start_line': c['start_line'],
             'end_line': c['end_line'],
+            **({'project_id': c['project_id']} if c.get('project_id') else {}),
         }
         for c in chunks
     ]
     col.upsert(ids=ids, documents=documents, metadatas=metadatas)
 
 
-def query_chunks(query: str, top_k: int = 5) -> List[dict]:
+def query_chunks(query: str, top_k: int = 5, project_id: str | None = None) -> List[dict]:
     """Search for relevant code chunks.
     Returns list of dicts with id, content, metadata, and distance.
     """
+    # Never search the shared collection without a project scope. This prevents
+    # unrelated uploads from being mixed into public users' responses.
+    if not project_id:
+        return []
+
     col = get_collection()
     # Guard: if collection is empty, return nothing
     if col.count() == 0:
@@ -44,6 +50,7 @@ def query_chunks(query: str, top_k: int = 5) -> List[dict]:
     results = col.query(
         query_texts=[query],
         n_results=n_results,
+        where={'project_id': project_id},
         include=['documents', 'metadatas', 'distances', 'ids'],
     )
     output = []

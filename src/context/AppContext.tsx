@@ -59,34 +59,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
 
   const requireAuth = useCallback(() => {
-    const hasToken = typeof window !== 'undefined' && Boolean(window.localStorage.getItem('authToken'));
-    if (!user || !hasToken) {
-      setIsAuthModalOpen(true);
-      return false;
-    }
+    // Public preview: AI features do not require an account.
     return true;
-  }, [user]);
+  }, []);
 
   const handleAuthError = useCallback((error: unknown) => {
-    const message = error instanceof Error ? error.message : String(error ?? '');
-    if (!/unauthorized|authentication required|invalid jwt|token.*expired/i.test(message)) return false;
-
-    api.logout();
-    if (typeof window !== 'undefined') window.localStorage.removeItem('authUser');
-    setUser(null);
-    setIsAuthModalOpen(true);
-    return true;
+    void error;
+    return false;
   }, []);
 
   useEffect(() => {
     try {
-      if (window.localStorage.getItem('authToken')) {
-        const savedUser = window.localStorage.getItem('authUser');
-        if (savedUser) setUser(JSON.parse(savedUser) as AuthUser);
-      }
-    } catch {
+      // Do not reuse a previous account identity in this public app.
       window.localStorage.removeItem('authToken');
       window.localStorage.removeItem('authUser');
+
+      // Every browser session gets a private scope for the built-in sample
+      // project, so shared backend retrieval cannot mix visitors' uploads.
+      const scopeKey = 'ai-code-assistant-session-project-id';
+      let sessionProjectId = window.sessionStorage.getItem(scopeKey);
+      if (!sessionProjectId) {
+        sessionProjectId = `guest_${globalThis.crypto.randomUUID()}`;
+        window.sessionStorage.setItem(scopeKey, sessionProjectId);
+      }
+      setCurrentProjectState((project) => ({ ...project, id: sessionProjectId! }));
+    } catch {
+      // Storage may be blocked; the app still works without it.
     } finally {
       setAuthReady(true);
     }
@@ -181,6 +179,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       const result = await api.postGenerateTests({
         file_path: selectedFile.path,
+        project_id: currentProject.id,
         context_chunks: [{
           content: selectedFile.content,
           file_path: selectedFile.path,
@@ -202,7 +201,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } finally {
       setIsGenerating(false);
     }
-  }, [addChatMessage, handleAuthError, isGenerating, requireAuth, selectedFile]);
+  }, [addChatMessage, currentProject.id, handleAuthError, isGenerating, requireAuth, selectedFile]);
 
   // Keyboard shortcuts use the same request path as the visible chat actions.
   useEffect(() => {

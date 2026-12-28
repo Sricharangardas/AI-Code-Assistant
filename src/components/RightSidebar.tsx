@@ -106,6 +106,7 @@ export const RightSidebar: React.FC = () => {
     try {
       const result = await api.postGenerateTests({
         file_path: selectedFile.path,
+        project_id: currentProject.id,
         context_chunks: [{
           content: selectedFile.content,
           file_path: selectedFile.path,

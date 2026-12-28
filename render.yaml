@@ -10,7 +10,9 @@ services:
       - key: APP_ENV
         value: production
       - key: ALLOW_ANONYMOUS_AUTH
-        value: "false"
+        value: "true"
+      - key: AI_RATE_LIMIT
+        value: "5"
       - key: CHROMA_DB_PATH
         value: /tmp/chroma_db
       - key: AUTH_DB_PATH

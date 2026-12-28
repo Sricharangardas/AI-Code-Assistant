@@ -6,7 +6,7 @@ import os
 import ast
 from .auth import get_current_user
 from .chroma import upsert_chunks, query_chunks
-from .gemini import generate_response
+from .gemini import GeminiUnavailableError, generate_response
 from pydantic import BaseModel
 
 router = APIRouter(prefix="/api/v1", tags=["AI Code Assistant"])
@@ -208,7 +208,10 @@ async def chat_endpoint(request: ChatRequest, user = Depends(get_current_user)):
             "snippet": ch["content"][:120].replace('\n', ' ') + "...",
         })
 
-    answer = generate_response(request.prompt, context)
+    try:
+        answer = generate_response(request.prompt, context)
+    except GeminiUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     return ChatResponse(answer=answer, citations=citations)
 
 # ------------------------------------------------------------
@@ -275,6 +278,8 @@ async def generate_tests(req: TestGenRequest, user = Depends(get_current_user)):
         if not has_tests:
             raise HTTPException(status_code=502, detail="The model response did not contain any pytest tests.")
         return TestGenResponse(test_code=cleaned_code)
+    except GeminiUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except HTTPException:
         raise
     except Exception as exc:
@@ -346,13 +351,5 @@ async def generate_docs(req: DocGenRequest, user = Depends(get_current_user)):
         if cleaned.endswith("```"):
             cleaned = cleaned[:-3]
         return DocGenResponse(markdown=cleaned.strip(), citations=citations)
-    except Exception as e:
-        # Graceful fallback
-        fallback_md = (
-            f"# {file_name} Documentation\n\n"
-            f"> ⚠️ Auto-generation failed: {str(e)}\n\n"
-            f"## Overview\n"
-            f"Documentation for `{file_name}` could not be generated at this time. "
-            f"Please ensure the Gemini API is accessible and try again.\n"
-        )
-        return DocGenResponse(markdown=fallback_md, citations=citations)
+    except GeminiUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc

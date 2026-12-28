@@ -13,10 +13,19 @@ if not GEMINI_API_KEY:
 
 # Use a stable model ID. The timeout prevents a chat request hanging forever.
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+GEMINI_FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite")
 client = genai.Client(
     api_key=GEMINI_API_KEY,
     http_options=types.HttpOptions(timeout=120_000),
 )
+
+
+class GeminiUnavailableError(RuntimeError):
+    """Raised when Gemini cannot complete a request after a fallback attempt."""
+
+
+def _generate_with_model(model: str, full_prompt: str):
+    return client.models.generate_content(model=model, contents=full_prompt)
 
 
 def generate_response(prompt: str, context_chunks: List[Dict[str, str]]) -> str:
@@ -43,16 +52,28 @@ def generate_response(prompt: str, context_chunks: List[Dict[str, str]]) -> str:
     )
 
     try:
-        response = client.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=full_prompt,
-        )
-    except Exception:
-        # Render logs will contain the provider error, but never the API key.
-        logger.exception("Gemini request failed (model=%s)", GEMINI_MODEL)
-        raise
+        response = _generate_with_model(GEMINI_MODEL, full_prompt)
+    except Exception as exc:
+        # Gemini can return 503 during load spikes. Try the lower-latency Flash-Lite
+        # model once so a temporary primary-model outage does not break the feature.
+        status_code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+        if status_code == 503 and GEMINI_FALLBACK_MODEL != GEMINI_MODEL:
+            logger.warning("Gemini primary model unavailable; trying fallback model=%s", GEMINI_FALLBACK_MODEL)
+            try:
+                response = _generate_with_model(GEMINI_FALLBACK_MODEL, full_prompt)
+            except Exception as fallback_exc:
+                logger.exception("Gemini fallback request failed (model=%s)", GEMINI_FALLBACK_MODEL)
+                raise GeminiUnavailableError(
+                    "Gemini is temporarily busy. Please try again shortly."
+                ) from fallback_exc
+        else:
+            # Render logs retain the provider status and details, never the API key.
+            logger.exception("Gemini request failed (model=%s)", GEMINI_MODEL)
+            raise GeminiUnavailableError(
+                "Gemini could not complete this request. Please try again shortly."
+            ) from exc
 
     answer = response.text if response else None
     if not answer:
-        raise RuntimeError(f"Gemini returned an empty response (model={GEMINI_MODEL})")
+        raise GeminiUnavailableError("Gemini returned an empty response. Please try again.")
     return answer

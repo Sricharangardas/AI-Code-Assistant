@@ -146,13 +146,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addChatMessage({ sender: 'assistant', text: 'Your sign-in expired. Please sign in again to continue.' });
         return;
       }
+      const isGeminiBusy = /gemini.*temporarily busy|gemini.*could not complete/i.test(error?.message || '');
       try {
         const { retrieveRelevantChunks, generateRAGAnswer } = await import('@/lib/ragEngine');
         const relevant = retrieveRelevantChunks(trimmedPrompt, currentProject.chunks || [], 4);
         const fallback = generateRAGAnswer(trimmedPrompt, relevant, currentProject.files || []);
         addChatMessage({
           sender: 'assistant',
-          text: `⚠️ I couldn't reach the AI service, so this is a local code-context fallback rather than a Gemini answer.\n\n${fallback.text}\n\nDetails: ${error?.message || 'The AI request failed.'}`,
+          text: `${isGeminiBusy ? '⚠️ Gemini is temporarily overloaded, so this is a local code-context fallback rather than a Gemini answer.' : "⚠️ I couldn't reach the AI service, so this is a local code-context fallback rather than a Gemini answer."}\n\n${fallback.text}\n\nDetails: ${error?.message || 'The AI request failed.'}`,
           citations: fallback.citations,
           codeBlock: fallback.codeBlock,
         });

@@ -1,5 +1,6 @@
 import logging
 import os
+import time
 from typing import Dict, List
 
 from google import genai
@@ -59,10 +60,26 @@ def generate_response(prompt: str, context_chunks: List[Dict[str, str]]) -> str:
         status_code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
         if status_code == 503 and GEMINI_FALLBACK_MODEL != GEMINI_MODEL:
             logger.warning("Gemini primary model unavailable; trying fallback model=%s", GEMINI_FALLBACK_MODEL)
-            try:
-                response = _generate_with_model(GEMINI_FALLBACK_MODEL, full_prompt)
-            except Exception as fallback_exc:
-                logger.exception("Gemini fallback request failed (model=%s)", GEMINI_FALLBACK_MODEL)
+            fallback_exc = None
+            for attempt in range(2):
+                try:
+                    response = _generate_with_model(GEMINI_FALLBACK_MODEL, full_prompt)
+                    fallback_exc = None
+                    break
+                except Exception as exc:
+                    fallback_exc = exc
+                    fallback_status = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+                    if fallback_status != 503 or attempt == 1:
+                        break
+                    logger.warning("Gemini fallback still overloaded; retrying once after a short delay")
+                    time.sleep(2)
+            if fallback_exc is not None:
+                logger.error(
+                    "Gemini fallback unavailable (model=%s, status=%s)",
+                    GEMINI_FALLBACK_MODEL,
+                    getattr(fallback_exc, "code", None) or getattr(fallback_exc, "status_code", None),
+                    exc_info=(type(fallback_exc), fallback_exc, fallback_exc.__traceback__),
+                )
                 raise GeminiUnavailableError(
                     "Gemini is temporarily busy. Please try again shortly."
                 ) from fallback_exc
